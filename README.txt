@@ -23,7 +23,6 @@ English (README.en.md) | 纯文本中文 (README.txt) | Plain text English (READ
 
 拟定架构
 
-
 MSN / WLM 联系人
         ↕ Escargot / MSNP
 Debian: MSN 模块 ↔ 双向消息处理核心 ↔ Telegram 模块
@@ -31,7 +30,6 @@ Debian: MSN 模块 ↔ 双向消息处理核心 ↔ Telegram 模块
 Telegram 群组
         ↕ 现有独立 Telegram-Minecraft Bridge (可选)
 Minecraft / Spigot
-
 
 逻辑上 MSN 模块、消息处理核心和 Telegram 模块均在 Debian 上运行; MSN 模块通过 Escargot 接入, Telegram 模块通过官方 Bot API 接入. 消息处理核心负责两个方向的路由及状态管理. 一个专用 Escargot 机器人账号为多个 MSN 联系人提供互联, 不自行搭建 MSN 服务器.
 
@@ -47,16 +45,14 @@ Minecraft / Spigot
 
 技术选型 (暂定)
 
-| 项目 | 计划 |
-
-| 操作系统 | Debian 12 / 13 |
-| 部署 | Docker Compose, 无图形界面 |
-| MSN 接入 | 优先验证 Node.js + msnclient (MSNP9), 备选 libpurple / purple-msn; 必要时重新实现协议 |
-| Telegram 接入 | 官方 Bot API, 优先 Long Polling |
-| 数据存储 | SQLite, 使用持久化卷 |
-| 配置 | JSON 示例 + 环境变量或独立密钥文件 |
-| 自动启动 | Docker restart 策略 |
-| 网络 | 不需要公网入站端口; 服务器须能访问 Escargot 与 Telegram API |
+操作系统: Debian 12 / 13
+部署: Docker Compose, 无图形界面
+MSN 接入: 优先验证 Node.js + msnclient (MSNP9), 备选 libpurple / purple-msn; 必要时重新实现协议
+Telegram 接入: 官方 Bot API, 优先 Long Polling
+数据存储: SQLite, 使用持久化卷
+配置: JSON 示例 + 环境变量或独立密钥文件
+自动启动: Docker restart 策略
+网络: 不需要公网入站端口; 服务器须能访问 Escargot 与 Telegram API
 
 候选依赖仅用于研究, 不代表已验证可用. 使用前核实许可证, 保留必要的版权声明. 不得通过禁用 TLS 证书校验解决认证问题.
 
