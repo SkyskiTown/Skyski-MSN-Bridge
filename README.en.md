@@ -1,0 +1,55 @@
+# Skyski-MSN-Bridge
+
+**Status: Planned / Not started.**
+
+This private repository currently stores the development plan only. No implementation, deployable build, or release exists yet.
+
+## Next steps
+
+1. Validate Escargot authentication, contact management, MSNP sessions and bidirectional text messaging on Debian.
+2. Evaluate Node.js msnclient and libpurple / purple-msn for compatibility, licensing, maintainability and secure authentication.
+3. Integrate the Telegram Bot API and verify bidirectional messaging in a designated group.
+4. Implement independent per-contact opt-in/out, routing, persistence, reconnect, deduplication and loop prevention.
+5. Verify interoperability with the existing Telegram-Minecraft bridge.
+6. Complete Docker Compose deployment, automated tests, real-account integration tests and stability tests before release.
+
+## Scope and architecture
+
+The project bridges MSN Messenger / Windows Live Messenger via Escargot and one designated Telegram group. It runs entirely on Debian, preferably with Docker Compose, without Windows, Wine, XP virtual machines, WHS v1 or Lenovo D400. The existing Telegram-Minecraft project remains independent; no new Spigot plugin is in scope.
+
+A dedicated Escargot bot account communicates with MSN contacts through an MSN adapter. A central routing core connects the adapter to a Telegram Bot API adapter. The existing Minecraft bridge may optionally exchange messages via the same Telegram group. No separate MSN server is required.
+
+## Planned features
+
+- Bidirectional text relay, sender and source labels, and fan-out to other opted-in MSN contacts without echoing to the original sender.
+- Independent per-contact controls: start, stop, help, status and nickname configuration (retain the Chinese command strings specified in the Chinese README).
+- Restrict authorized contacts and the destination group; persist opt-in state and necessary message identifiers.
+- Reconnect with backoff, bounded queues, rate limits, timeouts, deduplication and loop prevention.
+- Bounded logs; do not log credentials, bot tokens or unnecessary message contents.
+- Unicode text and emoji support, with length handling according to platform limits.
+
+## Provisional technology
+
+Debian 12/13; Docker Compose; headless Node.js with msnclient/MSNP9 as the first candidate, libpurple / purple-msn as an alternative; official Telegram Bot API with long polling; SQLite persistent volume; JSON examples and secrets stored separately; Docker restart policy. No public inbound port is required. Outbound connectivity to Escargot and Telegram is required.
+
+All dependency choices remain subject to verification, including licensing, authentication and TLS certificate validation. Do not disable TLS verification.
+
+## Existing Minecraft bridge
+
+Bot-to-bot interoperability is conditional on Telegram's current API behavior, permissions, settings and filtering by the existing bridge. Verify both directions using the official documentation and real integration tests. Prefer existing configuration or interfaces rather than rewriting the Spigot plugin. The core MSN-Telegram service must work independently of Minecraft.
+
+## Acceptance and release
+
+Verify real-account authentication, contact state, concurrent conversations, multilingual messaging, group routing, opt-in/out, restart persistence, network recovery, rate limits and loop prevention. Test Docker builds and lifecycle, record actual resource usage, and document Minecraft compatibility separately. Maintain Chinese and English Markdown and TXT documentation. Use develop for future development and main for explicitly approved stable content or the initial plan. Never commit real credentials or private chat logs. Do not claim production readiness without actual testing.
+
+## References to evaluate
+
+- https://escargot.chat/
+- https://github.com/tutmonde/msnclient
+- https://github.com/Zombie-Ryushu/purple-msn
+- https://core.telegram.org/bots/api
+- https://core.telegram.org/bots/features#bot-to-bot-communication
+
+## Current progress
+
+Scope and proposed architecture documented. Technical validation, coding, tests and real-service integration have not started. Historical source code has not been recovered.
