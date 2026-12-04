@@ -88,3 +88,16 @@ Minecraft / Spigot
 - 已确定开发范围及纯 Debian 部署方向。
 - 尚未完成技术验证、程序编写、自动化测试或真实服务联调。
 - 历史代码尚未恢复；本计划不等同于已完成的历史版本。
+
+## 已指定的 Minecraft 互联项目: vanutp/tgbridge
+
+用户已确认采用 vanutp/tgbridge (MIT)。官网: https://tgbridge.vanutp.dev/ ; 源代码: https://github.com/vanutp/tgbridge 。
+
+- 保持 Skyski-MSN-Bridge 仅负责 MSN 与 Telegram 群组互联，不重复开发 Minecraft 插件。
+- 优先为两个 Bridge 分配独立 Telegram Bot Token，并配置同一群组及同一话题 (如启用话题)。禁止两个独立轮询程序共用同一 Token。
+- 依据 Telegram 的 Bot-to-Bot 功能验证两个机器人之间的双向消息接收，检查 TGBridge 的权限、消息过滤、前缀及话题配置。尚未实际验证。
+- 若直接互联失败，优先研究 TGBridge 已有开发者 API (https://tgbridge.vanutp.dev/en/api)，评估最小化可选适配层，未经用户确认不修改现有 TGBridge 实例。
+- 验收: MSN 到 Minecraft、Minecraft 到 MSN、普通 Telegram 用户到双方，均无重复或无限循环。基本 MSN-Telegram 功能应独立于 TGBridge 工作。
+- TGBridge 官方列出的平台包括 Paper、Purpur、Folia、Fabric、Forge、NeoForge; 不假定原版 Spigot 已获得官方支持，实际服务端及版本待核对。
+
+参考: https://tgbridge.vanutp.dev/en/quickstart ; https://tgbridge.vanutp.dev/en/reference ; https://tgbridge.vanutp.dev/en/api ; https://modrinth.com/plugin/tgbridge
