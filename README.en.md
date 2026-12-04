@@ -53,3 +53,16 @@ Verify real-account authentication, contact state, concurrent conversations, mul
 ## Current progress
 
 Scope and proposed architecture documented. Technical validation, coding, tests and real-service integration have not started. Historical source code has not been recovered.
+
+## Confirmed Minecraft integration: vanutp/tgbridge
+
+The user has confirmed vanutp/tgbridge (MIT). Website: https://tgbridge.vanutp.dev/ ; source: https://github.com/vanutp/tgbridge .
+
+- Keep Skyski-MSN-Bridge scoped to MSN and Telegram group messaging; do not reimplement the Minecraft plugin.
+- Prefer separate bot tokens for each bridge and configure the same group and topic (if applicable). Never run independent pollers with the same bot token.
+- Test Telegram bot-to-bot messaging in both directions, including TGBridge permissions, message filters, prefixes and topic configuration. This is not yet validated.
+- If direct relay fails, evaluate a minimal optional adapter using the existing TGBridge developer API (https://tgbridge.vanutp.dev/en/api). Do not modify the existing instance without user approval.
+- Acceptance: MSN to Minecraft, Minecraft to MSN and human Telegram messages to both sides, without duplication or loops. The core MSN-Telegram bridge must work independently of TGBridge.
+- Listed platforms include Paper, Purpur, Folia, Fabric, Forge and NeoForge; do not assume official support for unmodified Spigot. Confirm the actual server implementation and version.
+
+References: https://tgbridge.vanutp.dev/en/quickstart ; https://tgbridge.vanutp.dev/en/reference ; https://tgbridge.vanutp.dev/en/api ; https://modrinth.com/plugin/tgbridge
