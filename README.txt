@@ -109,3 +109,5 @@ Telegram 接入: 官方 Bot API, 优先 Long Polling
 跨容器开发进度：原生后台 CI 50079497395 已通过。新增 Linux Shared-Email 可选同网络命名空间部署，实际 Email 传输模块测试待 CI。侧车模式下独立所有者网页的宿主机浏览器访问仍待完善。详见 docs/deployment.md。
 
 计划任务进度：跨容器 CI 50082421522 已通过。新增 Windows 登录任务直接运行后台及实际注册、启动、停止、卸载测试，待 CI。详见 docs/deployment.md。
+
+侧车所有者网页：Windows 计划任务 CI 50086468581 已通过。新增宿主机本地所有者网页转发，待 CI。详见 docs/deployment.md。

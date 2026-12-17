@@ -79,3 +79,5 @@ Native background checkpoint: Docker smoke CI 50069190377 passed. Start-Backgrou
 Cross-container checkpoint: native lifecycle CI 50079497395 passed. Optional Linux Shared-Email sidecar network namespace override added; real transport smoke test pending. Host browser owner UI access in sidecar mode remains pending. See docs/deployment.md.
 
 Scheduled task checkpoint: sidecar transport CI 50082421522 passed. Direct Windows logon task runtime and actual registration/start/stop/removal test added; CI pending. See docs/deployment.md.
+
+Owner sidecar access: Windows task CI 50086468581 passed. Optional host-local owner UI tunnel added; CI pending. See docs/deployment.md.

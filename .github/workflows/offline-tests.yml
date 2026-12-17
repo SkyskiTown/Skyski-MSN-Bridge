@@ -109,6 +109,12 @@ jobs:
           test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' msn-sidecar-smoke)" = "container:$BRIDGE_EMAIL_CONTAINER"
           docker exec email-sidecar-fixture /tmp/venv/bin/python /tmp/email_sidecar_smoke.py
           docker run --rm --network msn-sidecar-test python:3.13-slim python -c 'import socket; a=socket.gethostbyname("email-sidecar-fixture"); s=socket.socket(); s.settimeout(2); assert s.connect_ex((a,8765))!=0; s.close(); s=socket.socket(); s.settimeout(2); assert s.connect_ex((a,8766))!=0; s.close()'
+          python owner_tunnel.py --container "$(docker inspect -f '{{.Id}}' msn-sidecar-smoke)" > "$RUNNER_TEMP/owner-tunnel.log" 2>&1 &
+          tunnel_pid=$!
+          trap 'rc=$?; kill "$tunnel_pid" 2>/dev/null || true; wait "$tunnel_pid" 2>/dev/null || true; if [ "$rc" -ne 0 ]; then cat "$RUNNER_TEMP/owner-tunnel.log"; docker logs msn-sidecar-smoke 2>&1 || true; fi; docker rm -f msn-sidecar-smoke email-sidecar-fixture >/dev/null 2>&1 || true; docker network rm msn-sidecar-test >/dev/null 2>&1 || true; sudo rm -rf -- "$state"; exit "$rc"' EXIT
+          python tests/owner_tunnel_smoke.py
+          kill "$tunnel_pid"
+          wait "$tunnel_pid" || true
           docker stop -t 30 msn-sidecar-smoke
           test "$(docker inspect -f '{{.State.ExitCode}}' msn-sidecar-smoke)" = 0
   windows-task-smoke:

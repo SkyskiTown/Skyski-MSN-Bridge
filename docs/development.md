@@ -41,3 +41,6 @@ Native detached lifecycle and Docker regression passed all five jobs in 50079497
 
 ## Windows scheduled task checkpoint
 Sidecar transport run 50082421522 passed all six jobs. Added direct scheduled runtime, private strict JSON credential loading, and a real Windows Task Scheduler lifecycle CI job. New CI pending. Next: host owner UI access in sidecar mode, full Email application integration, TGBridge and actual provider verification.
+
+## Owner sidecar access checkpoint
+Run 50086468581 passed all seven jobs including actual Windows Task Scheduler registration/start/stop/removal. Added opt-in local Docker-exec owner UI tunnel (fixed port 8766, no API forwarding, existing authentication unchanged), unit tests and host-side sidecar integration checks. New CI pending. Next: full Shared-Email application cross-container test and security/retention hardening, optional TGBridge compatibility and live provider acceptance.
