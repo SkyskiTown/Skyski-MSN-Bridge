@@ -34,6 +34,13 @@ class Bridge:
               platform TEXT NOT NULL, address TEXT NOT NULL, event_id TEXT NOT NULL,
               PRIMARY KEY(platform,address,event_id)
             );
+            CREATE TABLE IF NOT EXISTS inbox (
+              id INTEGER PRIMARY KEY, platform TEXT NOT NULL, address TEXT NOT NULL,
+              event_id TEXT NOT NULL, nickname TEXT NOT NULL, body TEXT NOT NULL,
+              created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+              UNIQUE(platform,address,event_id)
+            );
+            CREATE INDEX IF NOT EXISTS inbox_endpoint ON inbox(platform,address,id);
             CREATE TABLE IF NOT EXISTS outbox (
               id INTEGER PRIMARY KEY, platform TEXT NOT NULL, address TEXT NOT NULL,
               body TEXT NOT NULL, actor TEXT, status TEXT NOT NULL DEFAULT 'pending',
@@ -131,6 +138,8 @@ class Bridge:
             if not contact[1]:
                 return []
             name = " ".join(str(nickname).split())[:80]
+            c.execute("INSERT INTO inbox(platform,address,event_id,nickname,body) VALUES(?,?,?,?,?)",
+                      (source.platform,source.address,event_id,name,body))
             payload = f"[{source.platform}] {name}: {body}"
             targets = c.execute("""SELECT platform,address FROM contacts
               WHERE room=? AND enabled=1 AND NOT(platform=? AND address=?)""",
