@@ -13,6 +13,7 @@ from urllib.parse import parse_qs
 from bridge_api import API,key
 from bridge_core import Bridge
 from runtime_status import RuntimeStatus
+from http_rejection import discard_rejected_body
 
 COOKIE="skyski_owner"
 TTL=1800
@@ -151,11 +152,13 @@ def server(bridge,password,port=8766):
             return self.reply(200,dashboard(bridge,csrf) if csrf else login_page())
         def do_POST(self):
             if not self.valid_host() or not self.valid_origin() or self.headers.get("Transfer-Encoding") is not None:
+                discard_rejected_body(self,16384)
                 return self.reply(403)
             lengths=self.headers.get_all("Content-Length") or []
+            if len(lengths)!=1 or not lengths[0].isascii() or not lengths[0].isdigit() or len(lengths[0])>5 or self.headers.get_content_type()!="application/x-www-form-urlencoded":
+                discard_rejected_body(self,16384)
+                return self.reply(400)
             try:
-                if len(lengths)!=1 or not lengths[0].isascii() or not lengths[0].isdigit() or len(lengths[0])>5 or self.headers.get_content_type()!="application/x-www-form-urlencoded":
-                    raise ValueError()
                 n=int(lengths[0])
                 if not 1<=n<=16384:
                     raise ValueError()

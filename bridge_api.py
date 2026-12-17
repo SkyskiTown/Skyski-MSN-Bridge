@@ -12,6 +12,7 @@ import sqlite3
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from bridge_core import Bridge,Endpoint
+from http_rejection import discard_rejected_body
 
 MAX_BODY=32768
 
@@ -165,16 +166,19 @@ def server(api,port=8765):
             self.end_headers()
             self.wfile.write(raw)
             self.close_connection=True
+        def reject(self,status,data):
+            discard_rejected_body(self,MAX_BODY)
+            return self.reply(status,data)
         def do_POST(self):
             if self.headers.get("Origin") is not None or self.headers.get("Transfer-Encoding") is not None:
-                return self.reply(403,{"error":"forbidden"})
+                return self.reject(403,{"error":"forbidden"})
             headers=self.headers.get_all("Authorization") or []
             role=api.role(headers[0]) if len(headers)==1 else None
             if role is None:
-                return self.reply(401,{"error":"unauthorized"})
+                return self.reject(401,{"error":"unauthorized"})
             lengths=self.headers.get_all("Content-Length") or []
             if self.headers.get_content_type()!="application/json" or len(lengths)!=1 or not re.fullmatch(r"[0-9]{1,6}",lengths[0]):
-                return self.reply(400,{"error":"invalid request"})
+                return self.reject(400,{"error":"invalid request"})
             size=int(lengths[0])
             if not 1<=size<=MAX_BODY:
                 return self.reply(413,{"error":"invalid size"})

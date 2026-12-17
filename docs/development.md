@@ -47,3 +47,6 @@ Run 50086468581 passed all seven jobs including actual Windows Task Scheduler re
 
 ## Full Email application checkpoint
 Owner tunnel run 50096511551 passed all seven jobs. Added full deployed Email + Bridge sidecar integration test using pinned Email b2fc6a2 with real sessions and real API, including actual Bridge outage/restart and queued revocation. New CI pending. Next: security hardening, TGBridge compatibility and real provider acceptance. Full Console+Email+Bridge joint SSO acceptance remains outstanding.
+
+## Windows rejected HTTP regression
+Run 50100062560: full deployed Email application acceptance passed, as did six other jobs; only Windows Python 3.13 API HTTP rejection test errored (WinError 10053). Added bounded rejected-body discard for API and owner Web, with strict framing and no parsing, plus repeated HTTP rejection and helper tests. Full eight-job CI pending. Next after passing: security hardening and three-party SSO/TGBridge acceptance.

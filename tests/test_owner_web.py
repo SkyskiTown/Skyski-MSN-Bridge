@@ -55,6 +55,11 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.request("/login",{"password":"wrong"})[0],401)
         self.assertEqual(self.request("/grant",{"allowed":"1"})[0],403)
         self.assertEqual(self.request(host="evil.invalid")[0],403)
+        # Preserve denial even for large bodies on the early rejection path.
+        for _ in range(3):
+            self.assertEqual(self.request("/login",{"password":"x"*16000},origin=False)[0],403)
+            self.assertEqual(self.request("/login",{"password":"x"*16000},host="evil.invalid")[0],403)
+        self.assertIn("所有者登录",self.request()[1])
     def test_register_grant_revoke(self):
         csrf=self.login()
         ep={"platform":"escargot","address":"peer@example.invalid"}

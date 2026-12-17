@@ -126,6 +126,13 @@ class APITests(unittest.TestCase):
         self.assertEqual(request(GATEWAY,"https://example.invalid")[0],403)
         self.assertEqual(request(GATEWAY,raw='{"actor":"email:1","actor":"email:2"}')[0],400)
         self.assertEqual(request(GATEWAY),(200,{"contacts":[]}))
+        # A rejected body must not cause TCP reset, be parsed, or reach API.call.
+        from unittest.mock import patch
+        with patch.object(self.api,"call",side_effect=AssertionError("Rejected request dispatched")):
+            for _ in range(3):
+                self.assertEqual(request(raw="x"*32768),(401,{"error":"unauthorized"}))
+                self.assertEqual(request(GATEWAY,"https://example.invalid",raw="x"*32768),(403,{"error":"forbidden"}))
+        self.assertEqual(request(GATEWAY),(200,{"contacts":[]}))
 
 if __name__=="__main__":
     unittest.main()
