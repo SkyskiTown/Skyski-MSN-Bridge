@@ -71,3 +71,5 @@ The user has confirmed vanutp/tgbridge (MIT). Website: https://tgbridge.vanutp.d
 - Listed platforms include Paper, Purpur, Folia, Fabric, Forge and NeoForge; do not assume official support for unmodified Spigot. Confirm the actual server implementation and version.
 
 References: https://tgbridge.vanutp.dev/en/quickstart ; https://tgbridge.vanutp.dev/en/reference ; https://tgbridge.vanutp.dev/en/api ; https://modrinth.com/plugin/tgbridge
+
+Deployment checkpoint (2026-12-17): unified local service, Linux Docker Compose and Windows foreground launcher added; new CI pending. Native Windows background lifecycle and actual service validation still pending. See docs/deployment.md.

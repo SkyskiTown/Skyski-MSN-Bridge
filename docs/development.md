@@ -23,3 +23,6 @@ SQLite 持久化消息路由核心、联系人注册及加入退出、房间隔�
 - Runtime dashboard commit e29b44d: offline CI 50057603836 passed. Provider status is a supervisor observation, not proof of real service health.
 - Whole-actor grant revocation and pending job cancellation added in one transaction, admin-only, with audit and idempotency tests. New CI pending.
 - Next: durable Email deactivation linkage, including outage recovery and authorization race tests; then Windows/Docker lifecycle and cross-service deployment. Live provider authentication, TGBridge and security acceptance remain outstanding.
+
+## Deployment checkpoint (2026-12-17)
+MSN whole-user revocation CI 50059249544 passed. Shared-Email local account deactivation integration b2fc6a2 passed all three workflows (50059906007, 50059905890, 50059905906). Added unified service and Linux Compose smoke deployment, Windows foreground launcher, lifecycle regression and standard Ubuntu Docker smoke CI. New CI pending. Next: native Windows background installation/start/stop/status, cross-container integration, security hardening and live verification.

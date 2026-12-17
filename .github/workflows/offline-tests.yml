@@ -25,3 +25,43 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -v
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and smoke test unified management service
+        shell: bash
+        run: |
+          set -eu
+          cp config.example.json config.json
+          chmod 644 config.json
+          mkdir data
+          sudo chown 10001:10001 data
+          chmod 700 data
+          printf 'BRIDGE_ADMIN_KEY=%s\nBRIDGE_GATEWAY_KEY=%s\nBRIDGE_OWNER_PASSWORD=%s\n' "$(printf 'a%.0s' {1..48})" "$(printf 'g%.0s' {1..48})" "$(printf 'w%.0s' {1..48})" > .env
+          chmod 600 .env
+          docker compose config --quiet
+          docker compose build
+          trap 'docker compose rm -sf bridge-smoke >/dev/null 2>&1 || true; docker rm -f bridge-smoke >/dev/null 2>&1 || true' EXIT
+          docker compose run -d --name bridge-smoke bridge --config /state/config.json --management-only
+          python - <<'PY'
+          import json, time, urllib.request
+          for _ in range(30):
+              try:
+                  with urllib.request.urlopen("http://127.0.0.1:8766/", timeout=2) as r:
+                      assert "所有者登录" in r.read().decode()
+                  request = urllib.request.Request("http://127.0.0.1:8765/v1/im/contacts",
+                      data=b'{"actor":"email:1"}',headers={"Content-Type":"application/json","Authorization":"Bearer "+"g"*48})
+                  with urllib.request.urlopen(request,timeout=2) as r:
+                      assert json.load(r)=={"contacts":[]}
+                  break
+              except OSError:
+                  time.sleep(1)
+          else:
+              raise SystemExit("Local service did not become ready")
+          PY
+          docker stop -t 30 bridge-smoke
+          test "$(docker inspect -f '{{.State.ExitCode}}' bridge-smoke)" = 0

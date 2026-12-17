@@ -1,0 +1,21 @@
+services:
+  bridge:
+    build: .
+    # Linux host network preserves the existing loopback-only security boundary.
+    # No published ports, no reverse proxy, no Docker Desktop support claimed.
+    network_mode: host
+    env_file:
+      - .env
+    volumes:
+      - ./config.json:/state/config.json:ro
+      - ./data:/state/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    stop_grace_period: 90s
+    restart: unless-stopped

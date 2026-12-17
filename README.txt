@@ -101,3 +101,5 @@ Telegram 接入: 官方 Bot API, 优先 Long Polling
 - TGBridge 官方列出的平台包括 Paper、Purpur、Folia、Fabric、Forge、NeoForge; 不假定原版 Spigot 已获得官方支持，实际服务端及版本待核对。
 
 参考: https://tgbridge.vanutp.dev/en/quickstart ; https://tgbridge.vanutp.dev/en/reference ; https://tgbridge.vanutp.dev/en/api ; https://modrinth.com/plugin/tgbridge
+
+部署开发进度 (2026-12-17)：新增统一后台入口、Linux Docker Compose 和 Windows 前台启动脚本，待 CI 验证。Windows 原生后台生命周期及真实服务验收仍待完成。详见 docs/deployment.md。

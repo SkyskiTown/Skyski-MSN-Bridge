@@ -11,3 +11,5 @@ Run 50024516282: Linux 3.11/3.13 passed; Windows 3.11/3.13 failed only test_conf
 
 ## Runtime status / 运行状态
 The unified runtime persists provider observations and supervisor heartbeats under the existing per-provider process locks. Clean shutdown records stopped. Missing or expired observations are shown as unknown or stale; authentication is not a delivery guarantee. Offline regression tests added; CI pending. Next: Email deactivation linkage and deployment lifecycle.
+
+Unified local service entry point: bridge_service.py. See docs/deployment.md for same-process API and owner UI, credential separation, explicit management-only mode and Linux Docker Compose. New lifecycle tests pending CI.
