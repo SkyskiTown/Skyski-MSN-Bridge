@@ -1,0 +1,20 @@
+# 开发阶段 1 / Development stage 1
+
+状态：已开始开发，尚不可部署。main 保留原始计划，develop 为开发分支。
+
+## 已确定的范围
+- Escargot 和 CrossTalk 同时连接，各自独立机器人账号、认证和重连；Telegram Bot API 为第三个接入。
+- 同一核心支持 Windows 原生后台服务和 Debian/Linux Docker Compose，两个版本使用相同 Web UI，不开发原生桌面 GUI。
+- Skyski-Shared-Email 通过内部 API 提供即时消息收发。沿用现有 Console SSO 和 Email 用户认证，IM 权限独立于邮箱角色；默认拒绝，唯一所有者逐人授予或撤销，支持按平台/联系人细分。普通用户不接触机器人凭据。
+- 不修改现有 Minecraft tgbridge，不提交凭据，不绕过 TLS 验证，不触发付费 CI 作为默认测试方式。
+
+## 本阶段实现
+SQLite 持久化消息路由核心、联系人注册及加入退出、房间隔离、稳定事件 ID 去重、独立发送授权、撤销时取消待发送消息、发送人审计和待发送队列。仅受信代码可调用 register/grant/receive；没有公开 HTTP 接口。没有传输消费者，队列中的消息不会发送。去重依赖适配器提供稳定 ID，echo 检测依赖适配器；不声称已解决跨机器人循环。数据库含消息正文，必须在受限数据目录，保留策略及加密存储尚待实现。
+
+本地测试：python -m unittest discover -s tests -v
+
+## 下一步
+1. 核实两个 MSN 服务的登录协议、客户端库、许可证及 TLS；真实账号验证。
+2. 实现独立传输工作器、可靠事件 ID、限速、退避、租约及明确的发送失败/未知状态；不盲目重发。
+3. 实现受保护的 Web UI 与内部 API、独立权限及 Email 项目 UI/API 集成；撤权和停用联动、读取权限、审计、CSRF、请求认证和凭据加密。Email 本身现有角色和权限不应被更改。
+4. Windows 本地安装/启动和 Linux Docker Compose，真实环境测试，再发布。
