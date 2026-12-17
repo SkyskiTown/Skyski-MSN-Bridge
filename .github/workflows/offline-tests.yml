@@ -176,3 +176,32 @@ jobs:
           python tests/email_app_smoke.py
           docker stop -t 30 msn-full-app-smoke
           test "$(docker inspect -f '{{.State.ExitCode}}' msn-full-app-smoke)" = 0
+  console-email-bridge-sso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: SkyskiTown/Skyski-Shared-Email
+          ref: b2fc6a2c56e06b20db1a974364b8b5fbd68e88e6
+          path: email-integration-fixture
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: 'email-integration-fixture/requirements*.txt'
+      - name: Install existing real SSO test environment
+        timeout-minutes: 30
+        run: |
+          python -m pip install -r email-integration-fixture/requirements-test.txt playwright
+          python -m pip check
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nginx openssl fonts-noto-cjk
+          python -m playwright install --with-deps chromium
+      - name: Real HTTPS three-application browser regression
+        timeout-minutes: 6
+        run: python tests/console_bridge_smoke.py email-integration-fixture joint-sso-artifacts

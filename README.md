@@ -118,3 +118,5 @@ Minecraft / Spigot
 侧车所有者网页：Windows 计划任务 CI 50086468581 已通过。新增宿主机本地所有者网页转发，待 CI。详见 docs/deployment.md。
 
 完整应用联调：所有者网页 CI 50096511551 已通过。新增实际 Email 容器与 Bridge 联合验收及离线撤权恢复测试，待 CI。详见 docs/deployment.md。
+
+三方 SSO 进度：50100964940 八项测试全部通过。新增 Console + Email + Bridge 真实 HTTPS 浏览器联调，待 CI。Console 停用账户自动永久撤权仍待完成。详见 docs/deployment.md。

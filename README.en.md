@@ -83,3 +83,5 @@ Scheduled task checkpoint: sidecar transport CI 50082421522 passed. Direct Windo
 Owner sidecar access: Windows task CI 50086468581 passed. Optional host-local owner UI tunnel added; CI pending. See docs/deployment.md.
 
 Full-app checkpoint: owner tunnel CI 50096511551 passed. Added real deployed Email + Bridge sidecar integration and outage recovery acceptance; new CI pending. See docs/deployment.md.
+
+Joint SSO checkpoint: all eight jobs in 50100964940 passed. Added real HTTPS Console + Email + Bridge browser regression; new CI pending. Central account disable is not yet a permanent Bridge grant revocation. See docs/deployment.md.
