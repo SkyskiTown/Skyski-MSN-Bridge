@@ -10,3 +10,5 @@ data/
 
 /config.json
 /config.local.json
+
+/credentials.local.json

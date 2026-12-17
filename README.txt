@@ -107,3 +107,5 @@ Telegram 接入: 官方 Bot API, 优先 Long Polling
 原生后台进度：Docker 测试 50069190377 已通过。新增 Start-Background.cmd、Stop.cmd、Status.cmd 和可选登录自启脚本 Install-Autostart.ps1，生命周期测试待 CI。登录任务不是 Windows SCM 服务。详见 docs/deployment.md。
 
 跨容器开发进度：原生后台 CI 50079497395 已通过。新增 Linux Shared-Email 可选同网络命名空间部署，实际 Email 传输模块测试待 CI。侧车模式下独立所有者网页的宿主机浏览器访问仍待完善。详见 docs/deployment.md。
+
+计划任务进度：跨容器 CI 50082421522 已通过。新增 Windows 登录任务直接运行后台及实际注册、启动、停止、卸载测试，待 CI。详见 docs/deployment.md。

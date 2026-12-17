@@ -76,3 +76,5 @@ Deployment checkpoint (2026-12-17): unified local service, Linux Docker Compose 
 Native background checkpoint: Docker smoke CI 50069190377 passed. Start-Background.cmd, Stop.cmd, Status.cmd and optional Install-Autostart.ps1 added; lifecycle CI pending. Logon task is not an SCM service. See docs/deployment.md.
 
 Cross-container checkpoint: native lifecycle CI 50079497395 passed. Optional Linux Shared-Email sidecar network namespace override added; real transport smoke test pending. Host browser owner UI access in sidecar mode remains pending. See docs/deployment.md.
+
+Scheduled task checkpoint: sidecar transport CI 50082421522 passed. Direct Windows logon task runtime and actual registration/start/stop/removal test added; CI pending. See docs/deployment.md.

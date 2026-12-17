@@ -38,3 +38,6 @@ Docker build, private mounts, API/UI and clean shutdown passed in run 5006919037
 
 ## Cross-container checkpoint
 Native detached lifecycle and Docker regression passed all five jobs in 50079497395. Added optional Linux Email network-namespace sidecar override without weakening loopback binding or changing Console/Email configuration. New CI uses the actual pinned Email transport module and tests authorization, queue/history, revocation and non-loopback isolation. CI pending. Next: Windows scheduled task verification, full application cross-container test and owner UI access/security hardening.
+
+## Windows scheduled task checkpoint
+Sidecar transport run 50082421522 passed all six jobs. Added direct scheduled runtime, private strict JSON credential loading, and a real Windows Task Scheduler lifecycle CI job. New CI pending. Next: host owner UI access in sidecar mode, full Email application integration, TGBridge and actual provider verification.

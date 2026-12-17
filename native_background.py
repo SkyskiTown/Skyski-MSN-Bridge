@@ -10,7 +10,7 @@ import threading
 import time
 from bridge_service import serve, settings
 from process_lock import process_lock
-from runtime_config import load, ConfigError
+from runtime_config import load, ConfigError, unique_pairs
 
 def write_json(path, value):
     tmp=path.with_name(path.name+"."+secrets.token_hex(8)+".tmp")
@@ -112,15 +112,32 @@ def stop_background(data,timeout):
         time.sleep(.1)
     raise RuntimeError("Shutdown not confirmed; no forced termination attempted")
 
+PRIVATE_KEYS=frozenset(("BRIDGE_ADMIN_KEY","BRIDGE_GATEWAY_KEY","BRIDGE_OWNER_PASSWORD",
+    "ESCARGOT_PASSWORD","ESCARGOT_PRODUCT_KEY","CROSSTALK_PASSWORD","CROSSTALK_PRODUCT_KEY","TELEGRAM_BOT_TOKEN"))
+
+def credentials_environment(env, path):
+    if not path:
+        return dict(env)
+    # Optional private file for Task Scheduler. Never source executable shell text.
+    with Path(path).open(encoding="utf-8-sig") as stream:
+        raw=json.load(stream,object_pairs_hook=unique_pairs)
+    if not isinstance(raw,dict) or set(raw)-PRIVATE_KEYS or any(
+            not isinstance(v,str) or len(v)>1024 or "\x00" in v for v in raw.values()):
+        raise ValueError("Invalid private credentials file")
+    result={k:v for k,v in env.items() if k.upper() not in PRIVATE_KEYS}
+    result.update(raw)
+    return result
+
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("action",choices=("start","stop","status","run"))
+    parser.add_argument("action",choices=("start","stop","status","run","scheduled"))
     parser.add_argument("--config",default="config.json")
     parser.add_argument("--api-port",type=int,default=8765)
     parser.add_argument("--web-port",type=int,default=8766)
     parser.add_argument("--management-only",action="store_true")
     parser.add_argument("--timeout",type=float,default=90)
     parser.add_argument("--instance",default="")
+    parser.add_argument("--credentials-file")
     args=parser.parse_args()
     try:
         if not 0<args.timeout<=300:
@@ -128,7 +145,9 @@ def main():
         # Status/stop only require the data path. Normal config loading requires
         # provider secrets, so supply placeholders solely for the path lookup.
         # Use the same strict parser and never launch with these placeholders.
-        env=os.environ.copy()
+        env=credentials_environment(os.environ,args.credentials_file) if args.action=="scheduled" else os.environ.copy()
+        if args.credentials_file and args.action!="scheduled":
+            raise ValueError("Private credentials file is supported only for scheduled launch")
         if args.action in ("stop","status"):
             for provider in ("ESCARGOT","CROSSTALK"):
                 env[provider+"_PASSWORD"]="unused-"+provider
@@ -140,6 +159,15 @@ def main():
             s=status(cfg.data)
             # Instance identifier is internal; no credentials or message data.
             print(json.dumps({k:v for k,v in s.items() if k!="instance"}))
+            return 0
+        if args.action=="scheduled":
+            # Task Scheduler owns this long-running process, not a detached child.
+            if args.management_only==bool(cfg.msn or cfg.telegram_token):
+                raise ConfigError("Select management-only for disabled providers only")
+            if not (1<=args.api_port<=65535 and 1<=args.web_port<=65535) or args.api_port==args.web_port:
+                raise ValueError("Distinct valid ports required")
+            args.instance=secrets.token_hex(16)
+            run_child(cfg,settings(env),args)
             return 0
         if args.action=="run":
             if len(args.instance)!=32 or any(c not in "0123456789abcdef" for c in args.instance):

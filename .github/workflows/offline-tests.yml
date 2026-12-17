@@ -111,3 +111,14 @@ jobs:
           docker run --rm --network msn-sidecar-test python:3.13-slim python -c 'import socket; a=socket.gethostbyname("email-sidecar-fixture"); s=socket.socket(); s.settimeout(2); assert s.connect_ex((a,8765))!=0; s.close(); s=socket.socket(); s.settimeout(2); assert s.connect_ex((a,8766))!=0; s.close()'
           docker stop -t 30 msn-sidecar-smoke
           test "$(docker inspect -f '{{.State.ExitCode}}' msn-sidecar-smoke)" = 0
+  windows-task-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python tests/windows_task_smoke.py
