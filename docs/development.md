@@ -26,3 +26,6 @@ SQLite 持久化消息路由核心、联系人注册及加入退出、房间隔�
 
 ## Deployment checkpoint (2026-12-17)
 MSN whole-user revocation CI 50059249544 passed. Shared-Email local account deactivation integration b2fc6a2 passed all three workflows (50059906007, 50059905890, 50059905906). Added unified service and Linux Compose smoke deployment, Windows foreground launcher, lifecycle regression and standard Ubuntu Docker smoke CI. New CI pending. Next: native Windows background installation/start/stop/status, cross-container integration, security hardening and live verification.
+
+## Docker permissions regression
+Run 50061277173: four Linux/Windows unit jobs passed, Docker setup failed at chmod after chown. Corrected setup and added exact owner/mode checks. Build, API/UI and exit-code assertions retained. Full CI pending; no Docker deployment success claimed yet.
