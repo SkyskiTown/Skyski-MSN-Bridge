@@ -96,6 +96,9 @@ class API:
             fields(b,("actor","platform","address","allowed"))
             self.bridge.grant(actor(b["actor"]),endpoint(b),b["allowed"])
             return 200,{"updated":True}
+        if path=="/v1/admin/revoke-actor":
+            fields(b,("actor",))
+            return 200,self.bridge.revoke_actor(actor(b["actor"]))
         if path=="/v1/admin/contacts":
             fields(b,())
             with self.bridge.transaction() as c:

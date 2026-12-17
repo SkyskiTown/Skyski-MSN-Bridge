@@ -1,5 +1,7 @@
 开发分支更新 (2026-12-17): 已开始开发。下方原计划保留作历史参考；最新范围为 Escargot 与 CrossTalk 同时在线、Telegram、Windows 原生与 Linux Docker 共用 Web UI，以及接入 Skyski-Shared-Email 的独立即时通信授权。已编写核心路由及实验性 Telegram 连接，尚未测试、尚不可正式部署。详见 docs/development.md 与 docs/protocol-research.md。
 
+当前 develop 进度 (2026-12-17)：实验性 Python Bridge 已有独立平台工作器、SQLite 路由及投递、本机所有者管理界面和 Email 内部 API。运行状态 CI 已通过 (50057603836)。本轮新增整用户撤权，测试待 CI；Email 停用联动、Windows 原生及 Docker 部署、真实服务和生产安全验收仍未完成。以下旧计划仅作历史参考，不代表当前仓库状态。详见 docs/development.md、docs/internal-api.md。无正式版本。
+
 Skyski-MSN-Bridge
 
 项目状态: 计划开发 (Planned / Not started)

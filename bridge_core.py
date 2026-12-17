@@ -86,6 +86,22 @@ class Bridge:
             c.execute("INSERT INTO audit(actor,action,platform,address) VALUES(?,?,?,?)",
                       (actor, "grant" if allowed else "revoke", endpoint.platform, endpoint.address))
 
+    def revoke_actor(self, actor):
+        """Atomically remove all explicit grants and cancel this actor's pending jobs.
+
+        A transport may already have claimed a job. Do not change its state or
+        claim that an already dispatched message has been recalled.
+        """
+        if not isinstance(actor, str) or not actor or len(actor) > 128:
+            raise ValueError("Invalid actor")
+        with self.transaction() as c:
+            c.execute("""INSERT INTO audit(actor,action,platform,address)
+                SELECT actor,'revoke',platform,address FROM grants WHERE actor=?""", (actor,))
+            revoked = c.execute("DELETE FROM grants WHERE actor=?", (actor,)).rowcount
+            cancelled = c.execute("""UPDATE outbox SET status='cancelled'
+                WHERE actor=? AND status='pending'""", (actor,)).rowcount
+            return {"revoked": revoked, "cancelled": cancelled}
+
     @staticmethod
     def validate_body(body):
         if not isinstance(body,str) or not body.strip() or len(body) > 4000:

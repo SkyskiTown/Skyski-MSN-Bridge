@@ -18,3 +18,8 @@ SQLite 持久化消息路由核心、联系人注册及加入退出、房间隔�
 2. 实现独立传输工作器、可靠事件 ID、限速、退避、租约及明确的发送失败/未知状态；不盲目重发。
 3. 实现受保护的 Web UI 与内部 API、独立权限及 Email 项目 UI/API 集成；撤权和停用联动、读取权限、审计、CSRF、请求认证和凭据加密。Email 本身现有角色和权限不应被更改。
 4. Windows 本地安装/启动和 Linux Docker Compose，真实环境测试，再发布。
+
+## 2026-12-17 — Current checkpoint / 当前进度
+- Runtime dashboard commit e29b44d: offline CI 50057603836 passed. Provider status is a supervisor observation, not proof of real service health.
+- Whole-actor grant revocation and pending job cancellation added in one transaction, admin-only, with audit and idempotency tests. New CI pending.
+- Next: durable Email deactivation linkage, including outage recovery and authorization race tests; then Windows/Docker lifecycle and cross-service deployment. Live provider authentication, TGBridge and security acceptance remain outstanding.

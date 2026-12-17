@@ -1,5 +1,7 @@
 Development branch update (2026-12-17): development has started. The previous planning text below is historical; the current scope is simultaneous Escargot and CrossTalk, Telegram, a shared Web UI for Windows native and Linux Docker, and separate messaging permissions integrated with Skyski-Shared-Email. Core routing and experimental Telegram transport are implemented but untested. No deployable release. See docs/development.md and docs/protocol-research.md.
 
+Current develop checkpoint (2026-12-17): experimental Python bridge, separate provider workers, SQLite routing and delivery, local owner dashboard and Email internal API. Runtime status CI passed (50057603836). Whole-user grant revocation is implemented; new tests pending CI; Email deactivation linkage, native Windows and Docker packaging, live verification and production security remain unfinished. The old plan below is historical and not the current repository status. See docs/development.md and docs/internal-api.md. No production release.
+
 Skyski-MSN-Bridge
 
 Status: Planned / Not started.

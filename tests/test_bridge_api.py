@@ -38,6 +38,46 @@ class APITests(unittest.TestCase):
         self.assertEqual(self.call("im/send","gateway",req)[0],403)
         self.assertEqual(self.call("im/history","gateway",dict(EP,actor="email:1"))[0],403)
         self.assertEqual(self.bridge.pending(),[])
+    def test_revoke_actor_is_atomic_and_idempotent(self):
+        from delivery import Delivery
+        peer=Endpoint("telegram","123")
+        self.bridge.register(peer,"room",True)
+        self.grant()
+        self.bridge.grant("email:1",peer,True)
+        self.grant("email:2")
+        job=self.bridge.send_as("email:1",Endpoint(**EP),"already claimed")
+        self.assertEqual(Delivery(self.bridge).claim("escargot")[0],job)
+        self.bridge.send_as("email:1",Endpoint(**EP),"pending one")
+        self.bridge.send_as("email:1",peer,"pending two")
+        other=self.bridge.send_as("email:2",Endpoint(**EP),"other user")
+        self.bridge.receive(Endpoint(**EP),"relay-1","Peer","relay message")
+        payload={"actor":"email:1"}
+        self.assertEqual(self.call("admin/revoke-actor","gateway",payload)[0],403)
+        self.assertEqual(self.call("admin/revoke-actor",None,payload)[0],401)
+        self.assertEqual(self.call("admin/revoke-actor","admin",payload),(200,{"revoked":2,"cancelled":2}))
+        self.assertEqual(self.call("admin/revoke-actor","admin",payload),(200,{"revoked":0,"cancelled":0}))
+        self.assertEqual(self.call("im/contacts","gateway",payload),(200,{"contacts":[]}))
+        for ep in (EP,dict(platform="telegram",address="123")):
+            self.assertEqual(self.call("im/send","gateway",dict(ep,actor="email:1",body="denied"))[0],403)
+            self.assertEqual(self.call("im/history","gateway",dict(ep,actor="email:1"))[0],403)
+        self.assertEqual(self.call("im/contacts","gateway",{"actor":"email:2"})[1]["contacts"],[EP])
+        with self.bridge.transaction() as c:
+            self.assertEqual(c.execute("SELECT status FROM outbox WHERE id=?",(job,)).fetchone()[0],"sending")
+            self.assertEqual(c.execute("SELECT status FROM outbox WHERE id=?",(other,)).fetchone()[0],"pending")
+            self.assertEqual(c.execute("SELECT count(*) FROM outbox WHERE actor IS NULL AND status='pending'").fetchone()[0],1)
+            self.assertEqual(c.execute("SELECT count(*) FROM audit WHERE actor='email:1' AND action='revoke'").fetchone()[0],2)
+            self.assertEqual(c.execute("SELECT count(*) FROM outbox WHERE actor='email:1' AND status='cancelled'").fetchone()[0],2)
+        Delivery(self.bridge).finish(job,"sent")
+        self.grant()
+        self.assertEqual(self.call("im/contacts","gateway",payload)[1]["contacts"],[EP])
+        with self.bridge.transaction() as c:
+            self.assertEqual(c.execute("SELECT count(*) FROM outbox WHERE actor='email:1' AND status='cancelled'").fetchone()[0],2)
+
+    def test_revoke_actor_rejects_invalid_payload(self):
+        for payload in ({}, {"actor":""}, {"actor":123}, {"actor":"x"*129}, {"actor":"email:1","allowed":True}):
+            self.assertEqual(self.call("admin/revoke-actor","admin",payload)[0],400)
+        self.assertEqual(self.call("admin/revoke-actor","admin",{"actor":"email:999"}),(200,{"revoked":0,"cancelled":0}))
+
     def test_history_dedup_and_sender_isolation(self):
         self.grant()
         self.grant("email:2")
