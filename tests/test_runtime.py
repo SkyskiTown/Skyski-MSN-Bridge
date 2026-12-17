@@ -103,3 +103,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(other.is_set())
         self.assertIn(("escargot","retrying"),states)
         self.assertIn(("crosstalk","authenticated"),states)
+        from bridge_core import Bridge
+        from runtime_status import RuntimeStatus
+        self.assertEqual(RuntimeStatus(Bridge(cfg.data/"bridge.db")).snapshot(), {
+            "escargot": "stopped", "crosstalk": "stopped", "telegram": "unknown"})

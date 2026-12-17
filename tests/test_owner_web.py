@@ -48,7 +48,9 @@ class WebTests(unittest.TestCase):
         self.assertNotIn(PASSWORD,body)
         return re.search(r'name="csrf" value="([^"]+)"',body).group(1)
     def test_auth_and_origin(self):
-        self.assertIn("所有者登录",self.request()[1])
+        guest=self.request()[1]
+        self.assertIn("所有者登录",guest)
+        self.assertNotIn("平台运行状态",guest)
         self.assertEqual(self.request("/login",{"password":PASSWORD},origin=False)[0],403)
         self.assertEqual(self.request("/login",{"password":"wrong"})[0],401)
         self.assertEqual(self.request("/grant",{"allowed":"1"})[0],403)

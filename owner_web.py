@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 from bridge_api import API,key
 from bridge_core import Bridge
+from runtime_status import RuntimeStatus
 
 COOKIE="skyski_owner"
 TTL=1800
@@ -76,11 +77,17 @@ def dashboard(bridge,csrf,message=""):
         contacts=c.execute("SELECT platform,address,room,enabled FROM contacts ORDER BY platform,address LIMIT 1000").fetchall()
         grants=c.execute("SELECT actor,platform,address FROM grants ORDER BY actor,platform,address LIMIT 1000").fetchall()
         states=c.execute("SELECT status,count(*) FROM outbox GROUP BY status ORDER BY status").fetchall()
+    observations=RuntimeStatus(bridge).snapshot()
+    labels={"connecting":"正在连接", "authenticated":"已认证（未验证投递）", "retrying":"正在重连", "cleanup_failed":"连接清理异常", "stopped":"已停止", "stale":"状态过期", "unknown":"尚无记录"}
     token=hidden("csrf",csrf)
     platforms='<label>平台<select name="platform"><option>escargot</option><option>crosstalk</option><option>telegram</option></select></label>'
     addr='<label>联系人地址<input name="address" required maxlength="256"></label>'
     body='<header><h1>Skyski MSN Bridge</h1><form method="post" action="/logout">'+token+'<button>退出登录</button></form></header>'
     body+='<p class="muted">所有者管理 · 本机开发版 · 消息队列并非实时连接状态</p><p role="status">'+esc(message)+'</p>'
+    body+='<section><h2>平台运行状态</h2><p class="muted">仅显示后台最近报告与监督进程心跳，不代表服务器在线或消息已送达。刷新页面更新状态。</p><table><thead><tr><th>平台</th><th>状态</th></tr></thead><tbody>'
+    for platform,state in observations.items():
+        body+='<tr><td>'+esc(platform)+'</td><td>'+esc(labels[state])+'</td></tr>'
+    body+='</tbody></table></section>'
     body+='<section><h2>消息队列</h2><p>'+(' · '.join(esc(s)+': '+esc(n) for s,n in states) or '暂无消息')+'</p></section>'
     body+='<div class="grid"><section><h2>注册联系人</h2><form method="post" action="/contact">'+token+platforms+addr
     body+='<label>互联房间<input name="room" maxlength="128" required></label><label><input type="checkbox" name="enabled" value="1"> 启用（已取得联系人同意）</label><button>注册</button></form></section>'

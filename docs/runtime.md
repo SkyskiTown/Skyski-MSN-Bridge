@@ -8,3 +8,6 @@ Previous CI: 50023936373, commit 660fa65, success. Seven additional offline test
 
 ## Regression / 回归修复 (2026-12-17)
 Run 50024516282: Linux 3.11/3.13 passed; Windows 3.11/3.13 failed only test_config_and_secret_repr because Windows temporary directory used an 8.3 alias (RUNNER~1), whereas runtime intentionally resolves canonical paths. Keep canonicalization and secret checks; compare canonical expected path and add samefile regression for relative directory aliases. 51 tests expected; new CI pending. No runner changes.
+
+## Runtime status / 运行状态
+The unified runtime persists provider observations and supervisor heartbeats under the existing per-provider process locks. Clean shutdown records stopped. Missing or expired observations are shown as unknown or stale; authentication is not a delivery guarantee. Offline regression tests added; CI pending. Next: Email deactivation linkage and deployment lifecycle.

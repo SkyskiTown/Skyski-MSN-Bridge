@@ -3,6 +3,8 @@ import argparse
 import os
 import signal
 import threading
+import time
+from runtime_status import RuntimeStatus
 from contextlib import ExitStack
 from bridge_core import Bridge
 from delivery import Delivery
@@ -35,6 +37,8 @@ def msn_loop(factory,delivery,platform,stop,report):
             worker=factory()
             report(platform,"authenticated")
             worker.run(stop)
+            if not stop.is_set():
+                report(platform,"retrying")
         except Exception:
             report(platform,"retrying")
         finally:
@@ -87,6 +91,13 @@ def run(config,stop,report,*,msn_factory=make_msn,telegram_factory=Telegram):
             stack.enter_context(process_lock(config.data/(name+".lock")))
         bridge=Bridge(config.data/"bridge.db")
         delivery=Delivery(bridge)
+        observations=RuntimeStatus(bridge)
+        external_report=report
+        def report(name,status):
+            observations.report(name,status)
+            external_report(name,status)
+        for name in enabled:
+            observations.report(name,"connecting")
         threads=[]
         for cfg in config.msn:
             factory=lambda cfg=cfg:msn_factory(bridge,delivery,cfg)
@@ -99,13 +110,19 @@ def run(config,stop,report,*,msn_factory=make_msn,telegram_factory=Telegram):
             for thread in threads:
                 thread.start()
                 started.append(thread)
+            next_heartbeat=time.monotonic()+5
             while not stop.wait(0.5):
                 if any(not t.is_alive() for t in started):
                     raise RuntimeError("Provider thread ended unexpectedly")
+                if time.monotonic()>=next_heartbeat:
+                    observations.heartbeat(enabled)
+                    next_heartbeat=time.monotonic()+5
         finally:
             stop.set()
             for thread in started:
                 thread.join()
+            for name in enabled:
+                observations.report(name,"stopped")
 
 def main():
     p=argparse.ArgumentParser()
