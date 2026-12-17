@@ -44,7 +44,7 @@ class Decoder:
                     if not re.fullmatch(rb"(?:[A-Z]{3}|[0-9]{3})(?: [!-~]+)*", line):
                         raise ProtocolError("Malformed command")
                     command, *args = line.decode("ascii").split(" ")
-                    if command not in PAYLOAD_COMMANDS:
+                    if command not in PAYLOAD_COMMANDS or (command == "QRY" and len(args) == 1):
                         frames.append(Frame(command,tuple(args)))
                         continue
                     if not args or not re.fullmatch(r"[0-9]{1,9}",args[-1]):
