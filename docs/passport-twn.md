@@ -1,0 +1,7 @@
+# TWN HTTPS ticket provider / HTTPS 登录票据
+
+Development only. Passport 1.4 authorization header generation, strict challenge field validation, percent-encoded credentials, TLS certificate verification, exact locally configured HTTPS host/path, no redirects, and authentication response ticket parsing. The notification login orchestrator connects this provider to MSNP8/9 negotiation and closes failed connections. It checks an overall deadline between operations; blocking socket/HTTPS operations still have independent timeouts, so a hard wall-clock deadline is not guaranteed.
+
+References: https://wiki.nina.chat/wiki/Protocols/MSNP/Tweener ; https://www.hypothetic.org/docs/msn/notification/authentication-example.php . This implements a conservative historical profile, not verified service-specific authentication. No live Escargot or CrossTalk endpoint is hardcoded; each requires independent operator configuration verified against the current provider. Do not use Microsoft account credentials, reuse personal passwords, allow redirects, or disable TLS validation. Legacy notification TCP is explicitly opt-in and transmits tickets/messages without transport encryption. No real service credentials used in tests.
+
+Prior CI: run 50021864635, commit 6e9c571, success. Six new mock-only tests; new CI pending. Next: verify provider-specific endpoints and challenge formats; add contact roster/presence and workers, then Web UI and Email integration. No claim of production readiness.
