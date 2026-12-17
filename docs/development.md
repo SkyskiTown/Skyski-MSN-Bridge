@@ -35,3 +35,6 @@ Run 50062035555: all four unit jobs passed; Docker context transfer failed on th
 
 ## Native background checkpoint
 Docker build, private mounts, API/UI and clean shutdown passed in run 50069190377, plus all four unit jobs. Native background start/status/stop and optional current-user logon task added. New detached process lifecycle tests pending CI. Next: actual Windows scheduled-task test, secure cross-container integration, live verification and security acceptance.
+
+## Cross-container checkpoint
+Native detached lifecycle and Docker regression passed all five jobs in 50079497395. Added optional Linux Email network-namespace sidecar override without weakening loopback binding or changing Console/Email configuration. New CI uses the actual pinned Email transport module and tests authorization, queue/history, revocation and non-loopback isolation. CI pending. Next: Windows scheduled task verification, full application cross-container test and owner UI access/security hardening.

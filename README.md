@@ -110,3 +110,5 @@ Minecraft / Spigot
 部署开发进度 (2026-12-17)：新增统一后台入口、Linux Docker Compose 和 Windows 前台启动脚本，待 CI 验证。Windows 原生后台生命周期及真实服务验收仍待完成。详见 docs/deployment.md。
 
 原生后台进度：Docker 测试 50069190377 已通过。新增 Start-Background.cmd、Stop.cmd、Status.cmd 和可选登录自启脚本 Install-Autostart.ps1，生命周期测试待 CI。登录任务不是 Windows SCM 服务。详见 docs/deployment.md。
+
+跨容器开发进度：原生后台 CI 50079497395 已通过。新增 Linux Shared-Email 可选同网络命名空间部署，实际 Email 传输模块测试待 CI。侧车模式下独立所有者网页的宿主机浏览器访问仍待完善。详见 docs/deployment.md。

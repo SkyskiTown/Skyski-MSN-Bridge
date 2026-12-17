@@ -75,3 +75,5 @@ References: https://tgbridge.vanutp.dev/en/quickstart ; https://tgbridge.vanutp.
 Deployment checkpoint (2026-12-17): unified local service, Linux Docker Compose and Windows foreground launcher added; new CI pending. Native Windows background lifecycle and actual service validation still pending. See docs/deployment.md.
 
 Native background checkpoint: Docker smoke CI 50069190377 passed. Start-Background.cmd, Stop.cmd, Status.cmd and optional Install-Autostart.ps1 added; lifecycle CI pending. Logon task is not an SCM service. See docs/deployment.md.
+
+Cross-container checkpoint: native lifecycle CI 50079497395 passed. Optional Linux Shared-Email sidecar network namespace override added; real transport smoke test pending. Host browser owner UI access in sidecar mode remains pending. See docs/deployment.md.

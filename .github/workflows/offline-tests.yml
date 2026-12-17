@@ -69,3 +69,45 @@ jobs:
           PY
           docker stop -t 30 bridge-smoke
           test "$(docker inspect -f '{{.State.ExitCode}}' bridge-smoke)" = 0
+  email-sidecar-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: SkyskiTown/Skyski-Shared-Email
+          ref: b2fc6a2c56e06b20db1a974364b8b5fbd68e88e6
+          path: email-integration-fixture
+          persist-credentials: false
+      - name: Exercise real Email transport over shared container loopback
+        shell: bash
+        run: |
+          set -eu
+          state="$(mktemp -d "$RUNNER_TEMP/msn-sidecar.XXXXXX")"
+          export BRIDGE_STATE_DIR="$state"
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then docker logs msn-sidecar-smoke 2>&1 || true; fi; docker rm -f msn-sidecar-smoke email-sidecar-fixture >/dev/null 2>&1 || true; docker network rm msn-sidecar-test >/dev/null 2>&1 || true; sudo rm -rf -- "$state"; exit "$rc"' EXIT
+          sudo install -d -m 700 -o 10001 -g 10001 "$state/data"
+          sudo install -m 600 -o 10001 -g 10001 config.example.json "$state/config.json"
+          printf 'BRIDGE_ADMIN_KEY=%s\nBRIDGE_GATEWAY_KEY=%s\nBRIDGE_OWNER_PASSWORD=%s\n' "$(printf 'a%.0s' {1..48})" "$(printf 'g%.0s' {1..48})" "$(printf 'w%.0s' {1..48})" > .env
+          chmod 600 .env
+          docker network create msn-sidecar-test
+          docker run -d --name email-sidecar-fixture --network msn-sidecar-test --user 10001:10001 \
+            -e BRIDGE_IM_ENABLED=true -e BRIDGE_IM_GATEWAY_KEY="$(printf 'g%.0s' {1..48})" \
+            -e BRIDGE_IM_ADMIN_KEY="$(printf 'a%.0s' {1..48})" -e BRIDGE_IM_PORT=8765 \
+            -v "$PWD/email-integration-fixture/instant_messaging.py:/tmp/instant_messaging.py:ro" \
+            -v "$PWD/tests/email_sidecar_smoke.py:/tmp/email_sidecar_smoke.py:ro" \
+            python:3.13-slim sleep 600
+          docker exec email-sidecar-fixture python -m venv /tmp/venv
+          docker exec email-sidecar-fixture /tmp/venv/bin/pip install --no-cache-dir 'requests>=2.32,<3' 'fastapi>=0.115,<1' 'pydantic>=2,<3'
+          export BRIDGE_EMAIL_CONTAINER="$(docker inspect -f '{{.Id}}' email-sidecar-fixture)"
+          docker compose -f compose.yaml -f compose.email-sidecar.yaml config --quiet
+          docker compose -f compose.yaml -f compose.email-sidecar.yaml build
+          docker compose -f compose.yaml -f compose.email-sidecar.yaml run -d --name msn-sidecar-smoke bridge --config /state/config.json --management-only
+          test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' msn-sidecar-smoke)" = "container:$BRIDGE_EMAIL_CONTAINER"
+          docker exec email-sidecar-fixture /tmp/venv/bin/python /tmp/email_sidecar_smoke.py
+          docker run --rm --network msn-sidecar-test python:3.13-slim python -c 'import socket; a=socket.gethostbyname("email-sidecar-fixture"); s=socket.socket(); s.settimeout(2); assert s.connect_ex((a,8765))!=0; s.close(); s=socket.socket(); s.settimeout(2); assert s.connect_ex((a,8766))!=0; s.close()'
+          docker stop -t 30 msn-sidecar-smoke
+          test "$(docker inspect -f '{{.State.ExitCode}}' msn-sidecar-smoke)" = 0

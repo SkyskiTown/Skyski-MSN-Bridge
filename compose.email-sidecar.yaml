@@ -1,0 +1,5 @@
+# Optional Linux-only override: share only the selected Email container network namespace.
+# Use with compose.yaml. No API or owner Web ports are published.
+services:
+  bridge:
+    network_mode: "container:${BRIDGE_EMAIL_CONTAINER:?Set the running Email container ID}"
