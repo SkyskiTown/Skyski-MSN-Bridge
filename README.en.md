@@ -1,5 +1,8 @@
 # Skyski-MSN-Bridge
 
+Development branch update (2026-12-17): development has started. The previous planning text below is historical; the current scope is simultaneous Escargot and CrossTalk, Telegram, a shared Web UI for Windows native and Linux Docker, and separate messaging permissions integrated with Skyski-Shared-Email. Core routing and experimental Telegram transport are implemented but untested. No deployable release. See docs/development.md and docs/protocol-research.md.
+
+
 **Status: Planned / Not started.**
 
 This private repository currently stores the development plan only. No implementation, deployable build, or release exists yet.

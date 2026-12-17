@@ -1,5 +1,8 @@
 # Skyski-MSN-Bridge
 
+开发分支更新 (2026-12-17): 已开始开发。下方原计划保留作历史参考；最新范围为 Escargot 与 CrossTalk 同时在线、Telegram、Windows 原生与 Linux Docker 共用 Web UI，以及接入 Skyski-Shared-Email 的独立即时通信授权。已编写核心路由及实验性 Telegram 连接，尚未测试、尚不可正式部署。详见 docs/development.md 与 docs/protocol-research.md。
+
+
 **项目状态：计划开发（Planned / Not started）**
 
 [English](README.en.md) | [纯文本中文](README.txt) | [Plain text English](README.en.txt)
