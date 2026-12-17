@@ -1,0 +1,38 @@
+{
+  "data_dir": "data",
+  "escargot": {
+    "enabled": false,
+    "allow_legacy_tcp": false,
+    "account": "bot@example.invalid",
+    "notification_hosts": [
+      "ns.escargot.example.invalid"
+    ],
+    "notification_address": "ns.escargot.example.invalid:1863",
+    "switchboard_hosts": [
+      "sb.escargot.example.invalid"
+    ],
+    "auth_host": "login.escargot.example.invalid",
+    "auth_url": "https://login.escargot.example.invalid/login2.srf",
+    "product_id": "REPLACE_WITH_VERIFIED_CLIENT_ID",
+    "version": "MSNP8"
+  },
+  "crosstalk": {
+    "enabled": false,
+    "allow_legacy_tcp": false,
+    "account": "bot@example.invalid",
+    "notification_hosts": [
+      "ns.crosstalk.example.invalid"
+    ],
+    "notification_address": "ns.crosstalk.example.invalid:1863",
+    "switchboard_hosts": [
+      "sb.crosstalk.example.invalid"
+    ],
+    "auth_host": "login.crosstalk.example.invalid",
+    "auth_url": "https://login.crosstalk.example.invalid/login2.srf",
+    "product_id": "REPLACE_WITH_VERIFIED_CLIENT_ID",
+    "version": "MSNP8"
+  },
+  "telegram": {
+    "enabled": false
+  }
+}

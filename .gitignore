@@ -7,3 +7,6 @@ data/
 *.db-journal
 *.db-wal
 *.db-shm
+
+/config.json
+/config.local.json
