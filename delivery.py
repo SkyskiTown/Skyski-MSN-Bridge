@@ -22,7 +22,7 @@ class Delivery:
         with self.bridge.transaction() as c:
             c.execute("UPDATE outbox SET status='unknown' WHERE platform=? AND status='sending'", (platform,))
 
-    def claim(self, platform):
+    def claim(self, platform, *, addresses=None):
         if platform not in PLATFORMS:
             raise ValueError("Invalid platform")
         with self.bridge.transaction() as c:
@@ -30,7 +30,11 @@ class Delivery:
             c.execute("""UPDATE outbox SET status='cancelled' WHERE platform=? AND status='pending'
                 AND (NOT EXISTS(SELECT 1 FROM contacts t WHERE t.platform=outbox.platform AND t.address=outbox.address AND t.enabled=1)
                 OR (actor IS NOT NULL AND NOT EXISTS(SELECT 1 FROM grants g WHERE g.actor=outbox.actor AND g.platform=outbox.platform AND g.address=outbox.address)))""",(platform,))
-            r = c.execute("SELECT id,address,body FROM outbox WHERE platform=? AND status='pending' ORDER BY id LIMIT 1",(platform,)).fetchone()
+            if addresses is None:
+                r = c.execute("SELECT id,address,body FROM outbox WHERE platform=? AND status='pending' ORDER BY id LIMIT 1",(platform,)).fetchone()
+            else:
+                allowed = set(addresses)
+                r = next((row for row in c.execute("SELECT id,address,body FROM outbox WHERE platform=? AND status='pending' ORDER BY id",(platform,)) if row[1] in allowed), None)
             if r:
                 c.execute("UPDATE outbox SET status='sending' WHERE id=?",(r[0],))
             return r

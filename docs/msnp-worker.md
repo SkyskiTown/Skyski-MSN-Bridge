@@ -1,0 +1,5 @@
+# MSN worker / 双服务工作器基础
+
+Experimental per-provider dispatch and worker. XFR/RNG CKI session handling follows https://wiki.nina.chat/wiki/Protocols/MSNP/MSNP8/SBAuthentication and https://www.hypothetic.org/docs/msn/switchboard/example_session.php . Separate switchboard allowlists, local contact registration, remote roster eligibility, one in-flight outgoing message, ACK and uncertain-state handling. Offline recipients remain queued. Two independent reconnect threads can be started through start_dual; a failure in a provider run does not intentionally terminate the other provider. Caller must supply authenticated sockets, explicitly approve unencrypted legacy transport and hold one process lock per platform/data directory. No default endpoints or real credentials; service configuration, process lifecycle, live account testing, Web UI, Email integration and deployment are pending. Session-local event IDs do not guarantee dedupe across reconnect. Incoming session expiry and socket scheduling need further validation. Reconnect supervisor is experimental; do not deploy publicly.
+
+Prior CI: 50022631682, commit 0812786, success. Six new offline tests; new CI pending.
