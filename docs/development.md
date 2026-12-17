@@ -32,3 +32,6 @@ Run 50061277173: four Linux/Windows unit jobs passed, Docker setup failed at chm
 
 ## Docker context regression
 Run 50062035555: all four unit jobs passed; Docker context transfer failed on the protected data directory, after the ownership/mode assertions passed. Move state outside build context and explicitly exclude runtime material. Add non-root, mount-mode and image-content assertions. New CI pending; Windows background lifecycle remains next after Docker passes.
+
+## Native background checkpoint
+Docker build, private mounts, API/UI and clean shutdown passed in run 50069190377, plus all four unit jobs. Native background start/status/stop and optional current-user logon task added. New detached process lifecycle tests pending CI. Next: actual Windows scheduled-task test, secure cross-container integration, live verification and security acceptance.
