@@ -128,3 +128,51 @@ jobs:
         with:
           python-version: '3.13'
       - run: python tests/windows_task_smoke.py
+  email-full-app-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: SkyskiTown/Skyski-Shared-Email
+          ref: b2fc6a2c56e06b20db1a974364b8b5fbd68e88e6
+          path: email-integration-fixture
+          persist-credentials: false
+      - name: Full Email application and Bridge deployment
+        shell: bash
+        run: |
+          set -eu
+          state="$(mktemp -d "$RUNNER_TEMP/msn-full-app.XXXXXX")"
+          export BRIDGE_STATE_DIR="$state"
+          email=(docker compose -p msn-full-email -f email-integration-fixture/compose.yaml)
+          bridge=(docker compose -p msn-full-bridge -f compose.yaml -f compose.email-sidecar.yaml)
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then docker logs msn-full-app-smoke 2>&1 || true; "${email[@]}" logs --no-color || true; fi; docker rm -f msn-full-app-smoke >/dev/null 2>&1 || true; "${email[@]}" down -v --remove-orphans || true; sudo rm -rf -- "$state"; exit "$rc"' EXIT
+          sudo install -d -m 700 -o 10001 -g 10001 "$state/data"
+          sudo install -m 600 -o 10001 -g 10001 config.example.json "$state/config.json"
+          printf 'BRIDGE_ADMIN_KEY=%s\nBRIDGE_GATEWAY_KEY=%s\nBRIDGE_OWNER_PASSWORD=%s\n' "$(printf 'a%.0s' {1..48})" "$(printf 'g%.0s' {1..48})" "$(printf 'w%.0s' {1..48})" > .env
+          chmod 600 .env
+          cat > email-integration-fixture/.env <<EOF
+          PUBLIC_URL=http://localhost:8080
+          INBOX_MFA_MODE=local
+          AI_MODE=off
+          WEB_PUSH_ENABLED=false
+          BRIDGE_IM_ENABLED=true
+          BRIDGE_IM_PORT=8765
+          BRIDGE_IM_GATEWAY_KEY=$(printf 'g%.0s' {1..48})
+          BRIDGE_IM_ADMIN_KEY=$(printf 'a%.0s' {1..48})
+          EOF
+          chmod 600 email-integration-fixture/.env
+          "${email[@]}" config --quiet
+          "${email[@]}" build
+          printf '%s\n%s\n' integration-only-password-12345 integration-only-password-12345 | "${email[@]}" run --rm -T inbox python app.py init-admin admin
+          "${email[@]}" up -d
+          export BRIDGE_EMAIL_CONTAINER="$("${email[@]}" ps -q inbox)"
+          export BRIDGE_EMAIL_CONTAINER="$(docker inspect -f '{{.Id}}' "$BRIDGE_EMAIL_CONTAINER")"
+          "${bridge[@]}" build
+          "${bridge[@]}" run -d --name msn-full-app-smoke bridge --config /state/config.json --management-only
+          python tests/email_app_smoke.py
+          docker stop -t 30 msn-full-app-smoke
+          test "$(docker inspect -f '{{.State.ExitCode}}' msn-full-app-smoke)" = 0

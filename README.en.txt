@@ -80,3 +80,5 @@ Cross-container checkpoint: native lifecycle CI 50079497395 passed. Optional Lin
 Scheduled task checkpoint: sidecar transport CI 50082421522 passed. Direct Windows logon task runtime and actual registration/start/stop/removal test added; CI pending. See docs/deployment.md.
 
 Owner sidecar access: Windows task CI 50086468581 passed. Optional host-local owner UI tunnel added; CI pending. See docs/deployment.md.
+
+Full-app checkpoint: owner tunnel CI 50096511551 passed. Added real deployed Email + Bridge sidecar integration and outage recovery acceptance; new CI pending. See docs/deployment.md.

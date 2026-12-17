@@ -44,3 +44,6 @@ Sidecar transport run 50082421522 passed all six jobs. Added direct scheduled ru
 
 ## Owner sidecar access checkpoint
 Run 50086468581 passed all seven jobs including actual Windows Task Scheduler registration/start/stop/removal. Added opt-in local Docker-exec owner UI tunnel (fixed port 8766, no API forwarding, existing authentication unchanged), unit tests and host-side sidecar integration checks. New CI pending. Next: full Shared-Email application cross-container test and security/retention hardening, optional TGBridge compatibility and live provider acceptance.
+
+## Full Email application checkpoint
+Owner tunnel run 50096511551 passed all seven jobs. Added full deployed Email + Bridge sidecar integration test using pinned Email b2fc6a2 with real sessions and real API, including actual Bridge outage/restart and queued revocation. New CI pending. Next: security hardening, TGBridge compatibility and real provider acceptance. Full Console+Email+Bridge joint SSO acceptance remains outstanding.
