@@ -87,6 +87,8 @@ class Telegram:
             params = {"chat_id":int(chat),"text":body}
             if topic:
                 params["message_thread_id"] = int(topic)
+            if not self.delivery.before_dispatch(ident):
+                return True
             self._request("sendMessage",params,20)
         except BotError as e:
             if e.code == 429:

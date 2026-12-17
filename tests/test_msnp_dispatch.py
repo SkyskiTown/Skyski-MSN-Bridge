@@ -80,6 +80,23 @@ class WorkerTests(unittest.TestCase):
         self.w.on_session(self.peer,Frame("ACK",("3",)))
         with self.bridge.transaction() as c:
             self.assertEqual(c.execute("SELECT status FROM outbox WHERE id=?",(j,)).fetchone()[0],"sent")
+    def test_revocation_during_switchboard_setup_prevents_message(self):
+        self.bridge.grant("email:1",self.endpoint,True)
+        job=self.bridge.send_as("email:1",self.endpoint,"must not send")
+        self.w.pump_outbound()
+        self.assertEqual(self.w.job[0],job)
+        self.bridge.revoke_actor("email:1")
+        self.bridge.grant("email:1",self.endpoint,True)
+        self.w.on_notification(Frame("XFR",("5","SB","sb.example.invalid:1863","CKI","ticket")))
+        self.w.on_session(self.peer,Frame("USR",("1","OK","bot@example.invalid","Bot")))
+        self.w.on_session(self.peer,Frame("CAL",("2","RINGING","123")))
+        self.w.on_session(self.peer,Frame("JOI",(self.peer,"Peer")))
+        self.w.pump_outbound()
+        self.assertFalse(any(p.startswith(b"MSG ") for p in self.sb.sent))
+        self.assertIsNone(self.w.job)
+        with self.bridge.transaction() as c:
+            self.assertEqual(c.execute("SELECT status FROM outbox WHERE id=?",(job,)).fetchone()[0],"cancelled")
+
     def test_offline_peer_does_not_claim(self):
         self.roster.contacts[self.peer]=Contact(self.peer,"Peer",3,(),"FLN")
         self.bridge.receive(self.t,"1","T","hello")

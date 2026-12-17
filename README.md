@@ -120,3 +120,5 @@ Minecraft / Spigot
 完整应用联调：所有者网页 CI 50096511551 已通过。新增实际 Email 容器与 Bridge 联合验收及离线撤权恢复测试，待 CI。详见 docs/deployment.md。
 
 三方 SSO 进度：50100964940 八项测试全部通过。新增 Console + Email + Bridge 真实 HTTPS 浏览器联调，待 CI。Console 停用账户自动永久撤权仍待完成。详见 docs/deployment.md。
+
+安全加固进度：三方 SSO CI 50121614659 已通过。新增已领取任务撤权标记、发送前检查及重试取消，待 CI。已在传输中的消息不保证撤回。详见 docs/internal-api.md。

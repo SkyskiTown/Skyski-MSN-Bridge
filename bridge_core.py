@@ -46,6 +46,9 @@ class Bridge:
               body TEXT NOT NULL, actor TEXT, status TEXT NOT NULL DEFAULT 'pending',
               created_at TEXT DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS revoked_claims (
+              job INTEGER PRIMARY KEY, FOREIGN KEY(job) REFERENCES outbox(id)
+            );
             CREATE TABLE IF NOT EXISTS audit (
               id INTEGER PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL,
               platform TEXT NOT NULL, address TEXT NOT NULL,
@@ -81,16 +84,23 @@ class Bridge:
             else:
                 c.execute("DELETE FROM grants WHERE actor=? AND platform=? AND address=?",
                           (actor, endpoint.platform, endpoint.address))
-                c.execute("UPDATE outbox SET status='cancelled' WHERE actor=? AND platform=? AND address=? AND status='pending'",
-                          (actor, endpoint.platform, endpoint.address))
+                self.cancel_scope(c,"actor=? AND platform=? AND address=?",
+                                  (actor,endpoint.platform,endpoint.address))
             c.execute("INSERT INTO audit(actor,action,platform,address) VALUES(?,?,?,?)",
                       (actor, "grant" if allowed else "revoke", endpoint.platform, endpoint.address))
+
+    @staticmethod
+    def cancel_scope(c,where,args):
+        # Only internal, constant SQL predicates. Remember revocations of
+        # claimed jobs even if a subsequent grant restores current permission.
+        c.execute("INSERT OR IGNORE INTO revoked_claims(job) SELECT id FROM outbox WHERE status='sending' AND "+where,args)
+        return c.execute("UPDATE outbox SET status='cancelled' WHERE status='pending' AND "+where,args).rowcount
 
     def revoke_actor(self, actor):
         """Atomically remove all explicit grants and cancel this actor's pending jobs.
 
-        A transport may already have claimed a job. Do not change its state or
-        claim that an already dispatched message has been recalled.
+        A transport may already have claimed a job. Mark it non-retryable,
+        but do not change its sending state or claim it has been recalled.
         """
         if not isinstance(actor, str) or not actor or len(actor) > 128:
             raise ValueError("Invalid actor")
@@ -98,8 +108,7 @@ class Bridge:
             c.execute("""INSERT INTO audit(actor,action,platform,address)
                 SELECT actor,'revoke',platform,address FROM grants WHERE actor=?""", (actor,))
             revoked = c.execute("DELETE FROM grants WHERE actor=?", (actor,)).rowcount
-            cancelled = c.execute("""UPDATE outbox SET status='cancelled'
-                WHERE actor=? AND status='pending'""", (actor,)).rowcount
+            cancelled = self.cancel_scope(c,"actor=?",(actor,))
             return {"revoked": revoked, "cancelled": cancelled}
 
     @staticmethod
@@ -148,8 +157,7 @@ class Bridge:
                 c.execute("UPDATE contacts SET enabled=? WHERE platform=? AND address=?",
                           (int(COMMANDS[body]),source.platform,source.address))
                 if not COMMANDS[body]:
-                    c.execute("UPDATE outbox SET status='cancelled' WHERE platform=? AND address=? AND status='pending'",
-                              (source.platform,source.address))
+                    self.cancel_scope(c,"platform=? AND address=?",(source.platform,source.address))
                 return []
             if not contact[1]:
                 return []

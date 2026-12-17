@@ -46,6 +46,24 @@ class TelegramTests(unittest.TestCase):
         with self.bridge.transaction() as c:
             self.assertEqual(c.execute("SELECT status FROM outbox WHERE id=?",(job,)).fetchone()[0],"unknown")
 
+    def test_revocation_during_rate_limit_prevents_retry(self):
+        actor="email:1"
+        self.bridge.grant(actor,self.t,True)
+        job=self.bridge.send_as(actor,self.t,"old message")
+        def request(method,params,timeout):
+            self.assertEqual(method,"sendMessage")
+            self.bridge.revoke_actor(actor)
+            self.bridge.grant(actor,self.t,True)
+            raise BotError(429,5)
+        self.bot._request=request
+        with self.assertRaises(BotError):
+            self.bot.deliver_one()
+        self.assertFalse(self.bot.deliver_one())
+        with self.bridge.transaction() as c:
+            self.assertEqual(c.execute("SELECT status FROM outbox WHERE id=?",(job,)).fetchone()[0],"cancelled")
+        self.bridge.send_as(actor,self.t,"new message")
+        self.assertEqual(len(self.bridge.pending()),1)
+
     def test_rate_limit_and_ambiguous_failure(self):
         job = self.bridge.receive(self.m,"1","M","hi")[0]
         self.error = BotError(429,5)

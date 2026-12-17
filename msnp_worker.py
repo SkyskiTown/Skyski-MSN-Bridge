@@ -127,6 +127,11 @@ class Worker:
         if item:
             conn,sb=item
             if sb.ready:
+                # A grant may have been revoked while opening the switchboard.
+                if not self.delivery.before_dispatch(job):
+                    self.job=None
+                    self.job_deadline=0
+                    return
                 # Validate local length before sending; no partial message.
                 try:
                     ident,packet=sb.send(body)

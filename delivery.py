@@ -21,6 +21,7 @@ class Delivery:
         """Only run after verifying no other sender for this platform is active."""
         with self.bridge.transaction() as c:
             c.execute("UPDATE outbox SET status='unknown' WHERE platform=? AND status='sending'", (platform,))
+            c.execute("DELETE FROM revoked_claims WHERE job IN (SELECT id FROM outbox WHERE platform=? AND status!='sending')",(platform,))
 
     def claim(self, platform, *, addresses=None):
         if platform not in PLATFORMS:
@@ -39,11 +40,39 @@ class Delivery:
                 c.execute("UPDATE outbox SET status='sending' WHERE id=?",(r[0],))
             return r
 
+    @staticmethod
+    def permitted(c,job):
+        return c.execute("""SELECT 1 FROM outbox o JOIN contacts t
+            ON t.platform=o.platform AND t.address=o.address
+            WHERE o.id=? AND o.status='sending' AND t.enabled=1
+            AND NOT EXISTS (SELECT 1 FROM revoked_claims r WHERE r.job=o.id)
+            AND (o.actor IS NULL OR EXISTS (SELECT 1 FROM grants g WHERE
+                g.actor=o.actor AND g.platform=o.platform AND g.address=o.address))""",(job,)).fetchone() is not None
+
+    def before_dispatch(self,job):
+        """Final local check before a transport starts transmitting message data.
+
+        An external send cannot be atomic with SQLite. Revocation after this
+        check may still race transmission; never claim recall in that case.
+        """
+        with self.bridge.transaction() as c:
+            if self.permitted(c,job):
+                return True
+            self.complete(c,job,"cancelled","revoked before dispatch")
+            return False
+
+    @staticmethod
+    def complete(c,job,status,detail):
+        r=c.execute("UPDATE outbox SET status=? WHERE id=? AND status='sending'",(status,job))
+        if r.rowcount!=1:
+            raise RuntimeError("Job is not sending")
+        c.execute("INSERT OR REPLACE INTO delivery_result VALUES(?,?)",(job,detail[:100]))
+        c.execute("DELETE FROM revoked_claims WHERE job=?",(job,))
+
     def finish(self, job, status, detail=""):
         if status not in ("sent","failed","unknown","pending"):
             raise ValueError("Invalid status")
         with self.bridge.transaction() as c:
-            r = c.execute("UPDATE outbox SET status=? WHERE id=? AND status='sending'",(status,job))
-            if r.rowcount != 1:
-                raise RuntimeError("Job is not sending")
-            c.execute("INSERT OR REPLACE INTO delivery_result VALUES(?,?)",(job,detail[:100]))
+            if status=="pending" and not self.permitted(c,job):
+                status,detail="cancelled","revoked before retry"
+            self.complete(c,job,status,detail)

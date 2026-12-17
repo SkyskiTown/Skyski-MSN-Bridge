@@ -85,3 +85,5 @@ Owner sidecar access: Windows task CI 50086468581 passed. Optional host-local ow
 Full-app checkpoint: owner tunnel CI 50096511551 passed. Added real deployed Email + Bridge sidecar integration and outage recovery acceptance; new CI pending. See docs/deployment.md.
 
 Joint SSO checkpoint: all eight jobs in 50100964940 passed. Added real HTTPS Console + Email + Bridge browser regression; new CI pending. Central account disable is not yet a permanent Bridge grant revocation. See docs/deployment.md.
+
+Security checkpoint: joint SSO CI 50121614659 passed. Durable claimed-job revocation and pre-dispatch/retry checks added; CI pending. In-flight delivery is not recallable. See docs/internal-api.md.
