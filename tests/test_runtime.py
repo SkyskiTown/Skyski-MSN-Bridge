@@ -36,7 +36,8 @@ class RuntimeTests(unittest.TestCase):
             run(cfg,threading.Event(),lambda *a:None)
     def test_config_and_secret_repr(self):
         cfg=self.config({"escargot":provider("escargot"),"crosstalk":provider("crosstalk"),"telegram":{"enabled":True}})
-        self.assertEqual(cfg.data,self.root/"data")
+        self.assertEqual(cfg.data,(self.root/"data").resolve())
+        self.assertTrue(cfg.data.is_absolute())
         self.assertEqual(len(cfg.msn),2)
         for value in self.env.values():
             self.assertNotIn(value,repr(cfg))
@@ -56,6 +57,12 @@ class RuntimeTests(unittest.TestCase):
         self.file.write_text('{"telegram":{},"telegram":{}}',encoding="utf-8")
         with self.assertRaises(ConfigError):
             load(self.file,self.env)
+    def test_relative_data_directory_canonical_identity(self):
+        cfg=self.config({"data_dir":"nested/../data"})
+        expected=self.root/"data"
+        expected.mkdir()
+        self.assertTrue(cfg.data.samefile(expected))
+        self.assertEqual(cfg.data,expected.resolve())
     def test_missing_secret(self):
         del self.env["ESCARGOT_PASSWORD"]
         with self.assertRaises(ConfigError):
