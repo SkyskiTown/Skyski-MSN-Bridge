@@ -36,17 +36,20 @@ jobs:
         shell: bash
         run: |
           set -eu
-          cp config.example.json config.json
-          sudo install -d -m 700 -o 10001 -g 10001 data
-          sudo chown 10001:10001 config.json
-          sudo chmod 600 config.json
-          test "$(sudo stat -c '%u:%g:%a' data)" = '10001:10001:700'
-          test "$(sudo stat -c '%u:%g:%a' config.json)" = '10001:10001:600'
+          state="$(mktemp -d "$RUNNER_TEMP/msn-state.XXXXXX")"
+          export BRIDGE_STATE_DIR="$state"
+          case "$(realpath "$state")/" in "$(realpath "$PWD")/"*) exit 1;; esac
+          chmod 700 "$state"
+          sudo install -d -m 700 -o 10001 -g 10001 "$state/data"
+          sudo install -m 600 -o 10001 -g 10001 config.example.json "$state/config.json"
+          test "$(sudo stat -c '%u:%g:%a' "$state/data")" = '10001:10001:700'
+          test "$(sudo stat -c '%u:%g:%a' "$state/config.json")" = '10001:10001:600'
           printf 'BRIDGE_ADMIN_KEY=%s\nBRIDGE_GATEWAY_KEY=%s\nBRIDGE_OWNER_PASSWORD=%s\n' "$(printf 'a%.0s' {1..48})" "$(printf 'g%.0s' {1..48})" "$(printf 'w%.0s' {1..48})" > .env
           chmod 600 .env
           docker compose config --quiet
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then docker logs bridge-smoke 2>&1 || true; fi; docker rm -f bridge-smoke >/dev/null 2>&1 || true; sudo rm -rf -- "$state"; exit "$rc"' EXIT
           docker compose build
-          trap 'rc=$?; if [ "$rc" -ne 0 ]; then docker logs bridge-smoke 2>&1 || true; fi; docker rm -f bridge-smoke >/dev/null 2>&1 || true; exit "$rc"' EXIT
+          docker compose run --rm --no-deps --entrypoint python bridge -c 'import os,stat,pathlib; assert os.getuid()==10001 and os.getgid()==10001; assert stat.S_IMODE(os.stat("/state/data").st_mode)==0o700; assert stat.S_IMODE(os.stat("/state/config.json").st_mode)==0o600; assert not any(pathlib.Path("/app",p).exists() for p in ("data","config.json",".env"))'
           docker compose run -d --name bridge-smoke bridge --config /state/config.json --management-only
           python - <<'PY'
           import json, time, urllib.request

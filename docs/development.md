@@ -29,3 +29,6 @@ MSN whole-user revocation CI 50059249544 passed. Shared-Email local account deac
 
 ## Docker permissions regression
 Run 50061277173: four Linux/Windows unit jobs passed, Docker setup failed at chmod after chown. Corrected setup and added exact owner/mode checks. Build, API/UI and exit-code assertions retained. Full CI pending; no Docker deployment success claimed yet.
+
+## Docker context regression
+Run 50062035555: all four unit jobs passed; Docker context transfer failed on the protected data directory, after the ownership/mode assertions passed. Move state outside build context and explicitly exclude runtime material. Add non-root, mount-mode and image-content assertions. New CI pending; Windows background lifecycle remains next after Docker passes.

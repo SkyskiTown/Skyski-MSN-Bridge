@@ -7,8 +7,17 @@ services:
     env_file:
       - .env
     volumes:
-      - ./config.json:/state/config.json:ro
-      - ./data:/state/data
+      - type: bind
+        source: ${BRIDGE_STATE_DIR:-../skyski-msn-state}/config.json
+        target: /state/config.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BRIDGE_STATE_DIR:-../skyski-msn-state}/data
+        target: /state/data
+        bind:
+          create_host_path: false
     read_only: true
     tmpfs:
       - /tmp

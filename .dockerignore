@@ -1,3 +1,12 @@
 *
 !Dockerfile
 !*.py
+# Explicitly exclude runtime material after source allowlist.
+data
+data/**
+config.json
+config.local.json
+.env
+.env.*
+.git
+.git/**
