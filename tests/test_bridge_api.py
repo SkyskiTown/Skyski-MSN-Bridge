@@ -21,7 +21,9 @@ class APITests(unittest.TestCase):
     def call(self,path,role,body):
         return self.api.call("/v1/"+path,role,body)
     def grant(self,who="email:1",allowed=True):
-        self.assertEqual(self.call("admin/grant","admin",dict(EP,actor=who,allowed=allowed))[0],200)
+        status,version=self.call("admin/grant-version","admin",{"actor":who})
+        self.assertEqual(status,200)
+        self.assertEqual(self.call("admin/grant","admin",dict(EP,actor=who,allowed=allowed,expected_version=version["version"]))[0],200)
     def test_role_separation(self):
         self.assertEqual(self.call("admin/grant","gateway",dict(EP,actor="email:1",allowed=True))[0],403)
         self.assertEqual(self.call("im/contacts","admin",{"actor":"email:1"})[0],403)
@@ -98,8 +100,8 @@ class APITests(unittest.TestCase):
         with self.bridge.transaction() as c:
             self.assertEqual(c.execute("SELECT count(*) FROM inbox").fetchone()[0],0)
     def test_invalid_request_and_unknown_contact(self):
-        self.assertEqual(self.call("admin/grant","admin",dict(EP,actor="email:1",allowed="true"))[0],400)
-        self.assertEqual(self.call("admin/grant","admin",dict(EP,address="missing@example.invalid",actor="email:1",allowed=True))[0],409)
+        self.assertEqual(self.call("admin/grant","admin",dict(EP,actor="email:1",allowed="true",expected_version=0))[0],400)
+        self.assertEqual(self.call("admin/grant","admin",dict(EP,address="missing@example.invalid",actor="email:1",allowed=True,expected_version=0))[0],409)
         self.assertEqual(self.call("im/history","gateway",dict(EP,actor="email:1",limit=True))[0],400)
     def test_http_loopback_auth_and_browser_rejection(self):
         s=server(self.api,0)

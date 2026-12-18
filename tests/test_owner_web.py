@@ -72,6 +72,26 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.request("/grant",dict(grant,allowed="0"))[0],303)
         self.assertEqual(self.bridge.pending(),[])
         self.assertNotIn("email:1</td>",self.request()[1])
+    def test_revoke_between_version_read_and_grant_returns_conflict(self):
+        from unittest.mock import patch
+        from bridge_api import API
+        csrf=self.login()
+        ep={"platform":"escargot","address":"peer@example.invalid"}
+        self.bridge.register(Endpoint(**ep),"test",True)
+        original=API.call
+        def concurrent_revoke(api,path,role,body):
+            result=original(api,path,role,body)
+            if path=="/v1/admin/grant-version" and result[0]==200:
+                self.bridge.revoke_actor(body["actor"])
+            return result
+        with patch.object(API,"call",concurrent_revoke):
+            status,body=self.request("/grant",dict(ep,csrf=csrf,actor="email:1",allowed="1"))
+            self.assertEqual(status,409)
+            self.assertIn("授权状态已变化",body)
+        with self.assertRaises(PermissionError):
+            self.bridge.send_as("email:1",Endpoint(**ep),"denied")
+        self.assertEqual(self.request("/grant",dict(ep,csrf=csrf,actor="email:1",allowed="1"))[0],303)
+
     def test_logout_and_escape(self):
         self.bridge.register(Endpoint("telegram","123"),"<script>alert(1)</script>",True)
         csrf=self.login()

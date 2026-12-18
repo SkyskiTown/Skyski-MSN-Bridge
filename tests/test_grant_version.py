@@ -15,6 +15,10 @@ class VersionTests(unittest.TestCase):
             who={"actor":"email:1"}
             payload=dict(who,platform="telegram",address="123",allowed=True,expected_version=0)
             self.assertEqual(api.call("/v1/admin/grant-version","gateway",who)[0],403)
+            legacy=dict(payload)
+            del legacy["expected_version"]
+            self.assertEqual(api.call("/v1/admin/grant","admin",legacy)[0],400)
+            self.assertEqual(api.call("/v1/im/contacts","gateway",who),(200,{"contacts":[]}))
             self.assertEqual(api.call("/v1/admin/grant-version","admin",who),(200,{"version":0}))
             self.assertEqual(api.call("/v1/admin/revoke-actor","admin",who)[0],200)
             api=API(Bridge(path),"a"*48,"b"*48)

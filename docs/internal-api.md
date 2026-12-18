@@ -17,3 +17,6 @@ Run 50121614659 passed all nine jobs including actual three-application SSO. A p
 
 ## Grant version migration, phase 1
 Admin-only POST /v1/admin/grant-version accepts actor and returns version. Optional expected_version on grant is compared atomically with the persistent actor version; mismatch returns 409. All grant mutations and whole-actor revocations increment it, including empty revocations. Legacy callers remain compatible but are not protected against stale requests until migrated. Do not automatically retry a conflict. CI pending.
+
+## Conditional grants required (2026-12-18)
+All HTTP admin grant mutations now require expected_version. Unversioned requests return 400; stale versions return 409. The owner Web obtains the actor version before the mutation and does not retry conflicts; updated Shared-Email c385cbf already uses the version endpoint. Trusted local Python Bridge.grant remains compatible. This fences a delay between version retrieval and mutation, not an old browser intent first submitted after a newer revocation. Deploy compatible Email before Bridge; older grant clients will fail closed. Back up both databases and never reset grant_versions independently of grants. All three Email integration jobs now pin c385cbf; CI pending.

@@ -195,12 +195,16 @@ def server(bridge,password,port=8766):
                 if b.get("allowed") not in ("0","1"):
                     return self.reply(400)
                 b["allowed"]=b["allowed"]=="1"
-                status,_=api.call("/v1/admin/grant","admin",b)
+                status,result=api.call("/v1/admin/grant-version","admin",{"actor":b.get("actor")})
+                if status==200:
+                    b["expected_version"]=result["version"]
+                    status,_=api.call("/v1/admin/grant","admin",b)
             else:
                 return self.reply(404)
             if status in (200,201):
                 return self.reply(303,location="/")
-            return self.reply(status,dashboard(bridge,csrf,"操作失败，请检查输入和联系人是否已注册。"))
+            message="授权状态已变化或存在冲突，请核对当前状态后重新操作。" if status==409 else "操作失败，请检查输入和联系人是否已注册。"
+            return self.reply(status,dashboard(bridge,csrf,message))
     return ThreadingHTTPServer(("127.0.0.1",port),Handler)
 
 def main():
