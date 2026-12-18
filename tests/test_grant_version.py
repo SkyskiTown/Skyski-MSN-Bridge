@@ -32,3 +32,24 @@ class VersionTests(unittest.TestCase):
                 self.assertEqual(api.call("/v1/admin/grant","admin",dict(payload,expected_version=invalid))[0],400)
             self.assertEqual(api.call("/v1/admin/grant","admin",dict(payload,allowed=False,expected_version=2))[0],200)
             self.assertEqual(api.call("/v1/admin/grant","admin",dict(payload,expected_version=2))[0],409)
+
+    def test_revision_persists_and_rolls_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"db"
+            b=Bridge(path)
+            ep=Endpoint("telegram","123")
+            b.register(ep,"room",True)
+            api=API(b,"a"*48,"b"*48)
+            payload=dict(actor="email:1",platform=ep.platform,address=ep.address,allowed=True,
+                         expected_version=0,expected_revision=0)
+            # Unknown contact must roll back both counters.
+            self.assertEqual(api.call("/v1/admin/grant","admin",dict(payload,address="456"))[0],409)
+            self.assertEqual(api.call("/v1/admin/grant","admin",payload)[0],200)
+            b.revoke_actor("email:2")
+            b=Bridge(path)
+            api=API(b,"a"*48,"b"*48)
+            payload["expected_version"]=1
+            for invalid in (None,True,-1,"2"):
+                self.assertEqual(api.call("/v1/admin/grant","admin",dict(payload,expected_revision=invalid))[0],400)
+            self.assertEqual(api.call("/v1/admin/grant","admin",dict(payload,expected_revision=1))[0],409)
+            self.assertEqual(api.call("/v1/admin/grant","admin",dict(payload,expected_revision=2))[0],200)

@@ -8,3 +8,6 @@ Previous CI: 50036086545, commit 0be0e02, success. Four new local HTTP/session t
 
 ## Runtime observations / 运行状态 (2026-12-17)
 The owner dashboard now reads per-provider observations from the shared SQLite database. Refresh the page to view the latest state. Connecting, authenticated, retrying, cleanup failure, stopped, stale and unknown are distinct. A five-second supervisor heartbeat expires after twenty seconds; it indicates supervisor activity, not provider socket health or successful delivery. No credentials, account identifiers or chat contents are stored in this status table. The UI remains loopback-only. Offline regression tests added; new CI and real-service verification pending.
+
+## Conditional owner forms / 授权页面时效 (2026-12-18)
+Authorization and revocation forms carry the persistent, database-wide grant revision captured with the displayed grant list. The server checks it atomically along with the actor version; a stale form returns HTTP 409 and displays current state for manual review. A missing or malformed revision returns 400. Do not retry automatically. The conservative global revision means even a different actor's permission change can require refreshing/reviewing the page. This protects the standalone owner UI only; the Shared-Email browser form still needs its own intent-time version check.

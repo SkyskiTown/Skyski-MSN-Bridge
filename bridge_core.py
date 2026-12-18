@@ -49,6 +49,10 @@ class Bridge:
             CREATE TABLE IF NOT EXISTS grant_versions (
               actor TEXT PRIMARY KEY, version INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS grant_revision (
+              id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL
+            );
+            INSERT OR IGNORE INTO grant_revision VALUES(1,0);
             CREATE TABLE IF NOT EXISTS revoked_claims (
               job INTEGER PRIMARY KEY, FOREIGN KEY(job) REFERENCES outbox(id)
             );
@@ -82,14 +86,19 @@ class Bridge:
         return row[0] if row else 0
 
     @staticmethod
+    def revision(c):
+        return c.execute("SELECT revision FROM grant_revision WHERE id=1").fetchone()[0]
+
+    @staticmethod
     def bump_version(c,actor):
         c.execute("INSERT INTO grant_versions VALUES(?,1) ON CONFLICT(actor) DO UPDATE SET version=version+1",(actor,))
+        c.execute("UPDATE grant_revision SET revision=revision+1 WHERE id=1")
 
     def grant_version(self,actor):
         with self.transaction() as c:
             return self.version(c,actor)
 
-    def grant(self, actor, endpoint, allowed, expected_version=None):
+    def grant(self, actor, endpoint, allowed, expected_version=None, *, expected_revision=None):
         """Owner operation; stable identity supplied by authenticated email backend."""
         if not actor or len(actor) > 128 or type(allowed) is not bool:
             raise ValueError("Invalid grant")
@@ -99,6 +108,11 @@ class Bridge:
                     raise ValueError("Invalid version")
                 if self.version(c,actor)!=expected_version:
                     raise sqlite3.IntegrityError("Stale grant version")
+            if expected_revision is not None:
+                if type(expected_revision) is not int or expected_revision<0:
+                    raise ValueError("Invalid revision")
+                if self.revision(c)!=expected_revision:
+                    raise sqlite3.IntegrityError("Stale grant revision")
             self.bump_version(c,actor)
             if allowed:
                 c.execute("INSERT OR IGNORE INTO grants VALUES(?,?,?)",

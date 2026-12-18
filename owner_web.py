@@ -77,10 +77,12 @@ def dashboard(bridge,csrf,message=""):
     with bridge.transaction() as c:
         contacts=c.execute("SELECT platform,address,room,enabled FROM contacts ORDER BY platform,address LIMIT 1000").fetchall()
         grants=c.execute("SELECT actor,platform,address FROM grants ORDER BY actor,platform,address LIMIT 1000").fetchall()
+        revision=bridge.revision(c)
         states=c.execute("SELECT status,count(*) FROM outbox GROUP BY status ORDER BY status").fetchall()
     observations=RuntimeStatus(bridge).snapshot()
     labels={"connecting":"正在连接", "authenticated":"已认证（未验证投递）", "retrying":"正在重连", "cleanup_failed":"连接清理异常", "stopped":"已停止", "stale":"状态过期", "unknown":"尚无记录"}
     token=hidden("csrf",csrf)
+    grant_token=token+hidden("expected_revision",revision)
     platforms='<label>平台<select name="platform"><option>escargot</option><option>crosstalk</option><option>telegram</option></select></label>'
     addr='<label>联系人地址<input name="address" required maxlength="256"></label>'
     body='<header><h1>Skyski MSN Bridge</h1><form method="post" action="/logout">'+token+'<button>退出登录</button></form></header>'
@@ -92,7 +94,7 @@ def dashboard(bridge,csrf,message=""):
     body+='<section><h2>消息队列</h2><p>'+(' · '.join(esc(s)+': '+esc(n) for s,n in states) or '暂无消息')+'</p></section>'
     body+='<div class="grid"><section><h2>注册联系人</h2><form method="post" action="/contact">'+token+platforms+addr
     body+='<label>互联房间<input name="room" maxlength="128" required></label><label><input type="checkbox" name="enabled" value="1"> 启用（已取得联系人同意）</label><button>注册</button></form></section>'
-    body+='<section><h2>用户即时通信权限</h2><form method="post" action="/grant">'+token
+    body+='<section><h2>用户即时通信权限</h2><form method="post" action="/grant">'+grant_token
     body+='<label>用户标识（例如 email:1）<input name="actor" maxlength="128" required></label>'+platforms+addr
     body+='<label>操作<select name="allowed"><option value="1">授权</option><option value="0">撤权</option></select></label><button>保存权限</button></form></section></div>'
     body+='<section><h2>联系人</h2><div class="table"><table><thead><tr><th>平台</th><th>地址</th><th>房间</th><th>状态</th></tr></thead><tbody>'
@@ -100,7 +102,7 @@ def dashboard(bridge,csrf,message=""):
         body+='<tr><td>'+esc(p)+'</td><td>'+esc(a)+'</td><td>'+esc(r)+'</td><td>'+('启用' if e else '未启用')+'</td></tr>'
     body+='</tbody></table></div></section><section><h2>已授权用户</h2><div class="table"><table><thead><tr><th>用户</th><th>平台</th><th>联系人</th><th>操作</th></tr></thead><tbody>'
     for u,p,a in grants:
-        body+='<tr><td>'+esc(u)+'</td><td>'+esc(p)+'</td><td>'+esc(a)+'</td><td><form method="post" action="/grant">'+token+hidden("actor",u)+hidden("platform",p)+hidden("address",a)+hidden("allowed","0")+'<button class="danger">撤权</button></form></td></tr>'
+        body+='<tr><td>'+esc(u)+'</td><td>'+esc(p)+'</td><td>'+esc(a)+'</td><td><form method="post" action="/grant">'+grant_token+hidden("actor",u)+hidden("platform",p)+hidden("address",a)+hidden("allowed","0")+'<button class="danger">撤权</button></form></td></tr>'
     body+='</tbody></table></div></section><p class="muted">每张表最多显示 1000 条。普通用户不能访问此管理界面。</p>'
     return page("MSN 管理",body)
 
@@ -192,9 +194,12 @@ def server(bridge,password,port=8766):
                 b["enabled"]=b.get("enabled","0")=="1"
                 status,_=api.call("/v1/admin/contact","admin",b)
             elif self.path=="/grant":
-                if b.get("allowed") not in ("0","1"):
-                    return self.reply(400)
+                revision=b.get("expected_revision","")
+                if (b.get("allowed") not in ("0","1") or not revision.isascii()
+                        or not revision.isdigit() or len(revision)>19):
+                    return self.reply(400,dashboard(bridge,csrf,"授权页面已失效，请核对当前状态后重新操作。"))
                 b["allowed"]=b["allowed"]=="1"
+                b["expected_revision"]=int(revision)
                 status,result=api.call("/v1/admin/grant-version","admin",{"actor":b.get("actor")})
                 if status==200:
                     b["expected_version"]=result["version"]
