@@ -31,20 +31,50 @@ def extended_harness(source):
                 assert mail_status(page,'/api/im/contacts')['data']=={'contacts':[]}
                 assert mail_status(page,'/api/im/send',dict(IM_EP,body='denied'))['status']==403
                 assert mail_status(page,'/api/im/admin/users')['status']==403
-                assert mail_status(page,'/api/im/admin/grant',dict(IM_EP,user_id=2,allowed=True))['status']==403
+                assert mail_status(page,'/api/im/admin/contacts')['status']==403
+                assert mail_status(page,'/api/im/admin/grant',dict(IM_EP,user_id=2,allowed=True,expected_revision=0))['status']==403
                 assert mail_status(page,'/api/im/send',dict(IM_EP,body='forged',actor='email:1'))['status']==422''',unique=False)
     source=add_after(source,"                op.wait_for_url(E+'/');check_workspace(op,1,'admin')",'''                assert mail_status(op,'/api/im/contacts')['data']=={'contacts':[]}
                 assert mail_status(op,'/api/im/send',dict(IM_EP,body='owner denied'))['status']==403
-                assert mail_status(op,'/api/im/admin/grant',dict(IM_EP,user_id=2,allowed=True))['status']==200
+                assert mail_status(op,'/api/im/admin/grant',dict(IM_EP,user_id=2,allowed=True))['status']==422
+                # Open the actual Email authorization form before a different
+                # owner operation grants and revokes the member in the meantime.
+                op.locator('#nav').get_by_role('button',name='即时通信',exact=True).click()
+                op.get_by_role('button',name='管理即时通信权限',exact=True).click()
+                op.locator('#im-grant-user').select_option('2')
+                op.locator('#im-grant-contact').select_option('0')
+                stale=mail_status(op,'/api/im/admin/contacts')['data']['revision']
+                assert mail_status(op,'/api/im/admin/grant',dict(IM_EP,user_id=2,allowed=True,expected_revision=stale))['status']==200
+                fresh=mail_status(op,'/api/im/admin/contacts')['data']['revision']
+                assert fresh!=stale
+                assert mail_status(op,'/api/im/admin/grant',dict(IM_EP,user_id=2,allowed=False,expected_revision=fresh))['status']==200
+                save=op.get_by_role('button',name='保存即时通信权限',exact=True)
+                with op.expect_response(lambda r:r.url.endswith('/api/im/admin/grant') and r.request.method=='POST') as rejected:
+                    save.click()
+                assert rejected.value.status==409
+                expect(op.locator('.im-admin [role=status]')).to_contain_text('授权状态已变化')
+                expect(save).to_be_disabled()
+                assert mail_status(page,'/api/im/contacts')['data']=={'contacts':[]}
+                op.get_by_role('button',name='刷新授权页面',exact=True).click()
+                op.locator('#im-grant-user').select_option('2')
+                op.locator('#im-grant-contact').select_option('0')
+                with op.expect_response(lambda r:r.url.endswith('/api/im/admin/grant') and r.request.method=='POST') as accepted:
+                    save.click()
+                assert accepted.value.status==200
+                expect(op.locator('.im-admin [role=status]')).to_contain_text('即时通信授权已保存')
+                expect(save).to_be_disabled()
                 assert mail_status(page,'/api/im/contacts')['data']=={'contacts':[IM_EP]}
                 result=mail_status(page,'/api/im/send',dict(IM_EP,body='member synthetic message'),
                     headers={'X-Skyski-Subject':users['owner01']['subject'],'X-Skyski-Email-Gateway':'forged'})
                 assert result['status']==202 and result['data']['status']=='pending'
                 assert mail_status(op,'/api/im/history',IM_EP)['status']==403
-                assert mail_status(op,'/api/im/admin/grant',dict(IM_EP,user_id=1,allowed=True))['status']==200
+                revision=mail_status(op,'/api/im/admin/contacts')['data']['revision']
+                assert mail_status(op,'/api/im/admin/grant',dict(IM_EP,user_id=1,allowed=True,expected_revision=revision))['status']==200
                 assert mail_status(op,'/api/im/send',dict(IM_EP,body='owner synthetic message'))['status']==202
                 assert [x['body'] for x in mail_status(page,'/api/im/history',IM_EP)['data']['outgoing']]==['member synthetic message']
-                assert [x['body'] for x in mail_status(op,'/api/im/history',IM_EP)['data']['outgoing']]==['owner synthetic message']''')
+                assert [x['body'] for x in mail_status(op,'/api/im/history',IM_EP)['data']['outgoing']]==['owner synthetic message']
+                op.locator('#nav').get_by_role('button',name='收件箱',exact=True).click()
+                expect(op.locator('#compose')).to_be_visible()''')
     source=add_after(source,"                console_action(op,users['user01']['id'],'disable')",'''                # Try a send from the still-open Email page after Console disables the user.
                 # Nginx must block it before the backend sees the request.
                 denied=page.evaluate("""async ep=>{const r=await fetch('/api/im/send',{
@@ -53,7 +83,8 @@ def extended_harness(source):
                     return r.type==='opaqueredirect'||[401,403].includes(r.status)}""",IM_EP)
                 assert denied''')
     source=add_after(source,"                login(page,'owner01',owner_codes[1]);page.wait_for_url(E+'/');check_workspace(page,1,'admin')",'''                assert [x['body'] for x in mail_status(page,'/api/im/history',IM_EP)['data']['outgoing']]==['owner synthetic message']
-                assert mail_status(page,'/api/im/admin/grant',dict(IM_EP,user_id=2,allowed=False))['status']==200''')
+                revision=mail_status(page,'/api/im/admin/contacts')['data']['revision']
+                assert mail_status(page,'/api/im/admin/grant',dict(IM_EP,user_id=2,allowed=False,expected_revision=revision))['status']==200''')
     # Keep baseline direct-gateway denial and add an IM route check.
     source=add_after(source,"                assert client.get(direct+'/').status_code==403",'''                assert client.post(direct+'/api/im/send',json=dict(IM_EP,body='direct forged request'),
                     headers={'X-Skyski-Subject':users['owner01']['subject'],'X-Inbox-Request':'1'}).status_code==403''')

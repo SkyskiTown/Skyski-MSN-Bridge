@@ -30,6 +30,22 @@ class APITests(unittest.TestCase):
         self.assertEqual(self.call("im/contacts",None,{"actor":"email:1"})[0],401)
         with self.assertRaises(ValueError):
             API(self.bridge,ADMIN,ADMIN)
+    def test_admin_snapshot_fences_browser_intent(self):
+        self.assertEqual(self.call("admin/grant-snapshot","gateway",{})[0],403)
+        self.assertEqual(self.call("admin/grant-snapshot","admin",{"actor":"email:1"})[0],400)
+        status,snapshot=self.call("admin/grant-snapshot","admin",{})
+        self.assertEqual(status,200)
+        self.assertEqual(snapshot,{"revision":0,"contacts":[dict(EP,room="room",enabled=True)]})
+        self.assertEqual(self.call("admin/contacts","admin",{}),(200,{"contacts":snapshot["contacts"]}))
+        self.bridge.revoke_actor("email:1")
+        # A freshly read actor version cannot rescue a stale page revision.
+        version=self.bridge.grant_version("email:1")
+        stale=dict(EP,actor="email:1",allowed=True,expected_version=version,expected_revision=snapshot["revision"])
+        self.assertEqual(self.call("admin/grant","admin",stale)[0],409)
+        self.assertEqual(self.call("im/contacts","gateway",{"actor":"email:1"}),(200,{"contacts":[]}))
+        fresh=self.call("admin/grant-snapshot","admin",{})[1]["revision"]
+        self.assertEqual(self.call("admin/grant","admin",dict(stale,expected_revision=fresh))[0],200)
+
     def test_default_deny_and_revoke(self):
         req=dict(EP,actor="email:1",body="hello")
         self.assertEqual(self.call("im/send","gateway",req)[0],403)

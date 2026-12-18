@@ -27,6 +27,14 @@ def call(opener,path,body=None,status=200):
         assert exc.code==status,(path,exc.code,status)
         return None
 
+def grant_snapshot(opener):
+    return call(opener,"/api/im/admin/contacts")["revision"]
+
+def grant(opener,uid,allowed=True,revision=None,status=200):
+    if revision is None:
+        revision=grant_snapshot(opener)
+    return call(opener,"/api/im/admin/grant",dict(EP,user_id=uid,allowed=allowed,expected_revision=revision),status)
+
 def docker(*args):
     return subprocess.check_output(["docker",*args],text=True).strip()
 
@@ -81,9 +89,12 @@ def main():
     assert call(alice,"/api/im/contacts")=={"contacts":[]}
     call(alice,"/api/im/send",dict(EP,body="denied"),403)
     call(alice,"/api/im/admin/users",status=403)
-    call(alice,"/api/im/admin/grant",dict(EP,user_id=aid,allowed=True),403)
-    call(admin,"/api/im/admin/grant",dict(EP,user_id=aid,allowed=True))
-    call(admin,"/api/im/admin/grant",dict(EP,user_id=bid,allowed=True))
+    call(alice,"/api/im/admin/contacts",status=403)
+    grant(alice,aid,revision=0,status=403)
+    call(admin,"/api/im/admin/grant",dict(EP,user_id=aid,allowed=True),422)
+    grant(admin,aid)
+    grant(admin,bid)
+    stale=grant_snapshot(admin)
     assert call(alice,"/api/im/contacts")["contacts"]==[EP]
     call(alice,"/api/im/send",dict(EP,body="forged",actor="email:"+str(bid)),422)
     first=call(alice,"/api/im/send",dict(EP,body="alice queued"),202)
@@ -101,7 +112,7 @@ def main():
     call(admin,path,{"active":True,"current_password":PW})
     call(alice,"/api/login",{"name":"alice","password":PW})
     call(alice,"/api/im/contacts",status=409)
-    call(admin,"/api/im/admin/grant",dict(EP,user_id=aid,allowed=True),409)
+    grant(admin,aid,revision=stale,status=409)
     assert next(u for u in call(admin,"/api/im/admin/users")["users"] if u["id"]==aid)["im_revocation_pending"]==1
     docker("start",BRIDGE)
     wait_bridge(admin)
@@ -120,7 +131,9 @@ def main():
     assert [first["job"],actor,"cancelled"] in state["jobs"]
     assert [other["job"],"email:"+str(bid),"pending"] in state["jobs"]
     assert [actor] not in state["grants"]
-    call(admin,"/api/im/admin/grant",dict(EP,user_id=aid,allowed=True))
+    grant(admin,aid,revision=stale,status=409)
+    assert call(alice,"/api/im/contacts")=={"contacts":[]}
+    grant(admin,aid)
     assert call(alice,"/api/im/history",EP)["outgoing"][0]["status"]=="cancelled"
     assert call(alice,"/api/me")["role"]=="agent"
     assert call(admin,"/api/me")["role"]=="admin"

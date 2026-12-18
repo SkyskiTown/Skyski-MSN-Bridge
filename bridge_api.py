@@ -108,11 +108,14 @@ class API:
         if path=="/v1/admin/revoke-actor":
             fields(b,("actor",))
             return 200,self.bridge.revoke_actor(actor(b["actor"]))
-        if path=="/v1/admin/contacts":
+        if path in ("/v1/admin/contacts","/v1/admin/grant-snapshot"):
             fields(b,())
             with self.bridge.transaction() as c:
                 rows=c.execute("SELECT platform,address,room,enabled FROM contacts ORDER BY platform,address LIMIT 1000").fetchall()
-            return 200,{"contacts":[dict(platform=p,address=a,room=r,enabled=bool(e)) for p,a,r,e in rows]}
+                result={"contacts":[dict(platform=p,address=a,room=r,enabled=bool(e)) for p,a,r,e in rows]}
+                if path=="/v1/admin/grant-snapshot":
+                    result["revision"]=self.bridge.revision(c)
+            return 200,result
         return 404,{"error":"not found"}
 
     def gateway_call(self,path,b):

@@ -30,6 +30,9 @@ def main():
     expect(403,"/v1/im/contacts",actor,owner=True)
     expect(403,"/v1/im/send",dict(ep,**actor,body="denied"))
     assert im.call("/v1/admin/contact",dict(ep,room="test",enabled=True),owner=True)=={"created":True}
+    expect(403,"/v1/admin/grant-snapshot",{})
+    snapshot=im.call("/v1/admin/grant-snapshot",{},owner=True)
+    assert snapshot=={"contacts":[dict(ep,room="test",enabled=True)],"revision":0}
     version=im.call("/v1/admin/grant-version",actor,owner=True)["version"]
     expect(400,"/v1/admin/grant",dict(ep,**actor,allowed=True),owner=True)
     assert im.call("/v1/admin/grant",dict(ep,**actor,allowed=True,expected_version=version),owner=True)=={"updated":True}
@@ -40,6 +43,8 @@ def main():
     assert history["outgoing"][0]["job"]==queued["job"]
     assert im.call("/v1/admin/revoke-actor",actor,owner=True)=={"revoked":1,"cancelled":1}
     expect(409,"/v1/admin/grant",dict(ep,**actor,allowed=True,expected_version=version),owner=True)
+    current=im.call("/v1/admin/grant-version",actor,owner=True)["version"]
+    expect(409,"/v1/admin/grant",dict(ep,**actor,allowed=True,expected_version=current,expected_revision=snapshot["revision"]),owner=True)
     expect(403,"/v1/im/send",dict(ep,**actor,body="denied again"))
     expect(403,"/v1/im/history",dict(ep,**actor))
     assert im.call("/v1/admin/revoke-actor",actor,owner=True)=={"revoked":0,"cancelled":0}

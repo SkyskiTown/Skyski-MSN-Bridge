@@ -79,7 +79,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SkyskiTown/Skyski-Shared-Email
-          ref: 9fb5cf31bddc54ae8ad1af9bc7f8f0d81ccb0c4d
+          ref: 6af11f3a0c95415a090932d94690091c765f94a4
           path: email-integration-fixture
           persist-credentials: false
       - name: Exercise real Email transport over shared container loopback
@@ -138,7 +138,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SkyskiTown/Skyski-Shared-Email
-          ref: 9fb5cf31bddc54ae8ad1af9bc7f8f0d81ccb0c4d
+          ref: 6af11f3a0c95415a090932d94690091c765f94a4
           path: email-integration-fixture
           persist-credentials: false
       - name: Full Email application and Bridge deployment
@@ -186,7 +186,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SkyskiTown/Skyski-Shared-Email
-          ref: 9fb5cf31bddc54ae8ad1af9bc7f8f0d81ccb0c4d
+          ref: 6af11f3a0c95415a090932d94690091c765f94a4
           path: email-integration-fixture
           persist-credentials: false
       - uses: actions/setup-python@v5
