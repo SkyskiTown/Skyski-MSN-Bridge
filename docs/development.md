@@ -56,3 +56,6 @@ Run 50100964940 passed all eight jobs, including Windows rejected HTTP response 
 
 ## Claimed job race checkpoint
 All nine jobs in 50121614659 passed, including real Console/Email/Bridge HTTPS SSO. Added durable claimed-job revocation markers, pre-dispatch checks and retry cancellation, with regression tests for switchboard setup, Telegram rate limit, re-grant, opt-out and crash recovery. New CI pending. Next: delayed grant protection and security/data retention review, optional TGBridge compatibility and real provider testing. Console automatic upstream revocation remains outstanding.
+
+## Grant version migration
+Previous nine-job run 50132141679 passed. Phase 1 adds persistent actor versions and optional atomic compare-and-set grants with regression coverage. Next migrate Email and owner UI callers, then require version checks and run joint acceptance. Legacy callers remain unprotected in this phase. CI pending.

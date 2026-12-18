@@ -46,6 +46,9 @@ class Bridge:
               body TEXT NOT NULL, actor TEXT, status TEXT NOT NULL DEFAULT 'pending',
               created_at TEXT DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS grant_versions (
+              actor TEXT PRIMARY KEY, version INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS revoked_claims (
               job INTEGER PRIMARY KEY, FOREIGN KEY(job) REFERENCES outbox(id)
             );
@@ -73,11 +76,30 @@ class Bridge:
             c.execute("INSERT INTO contacts VALUES(?,?,?,?)",
                       (endpoint.platform, endpoint.address, room, int(enabled)))
 
-    def grant(self, actor, endpoint, allowed):
+    @staticmethod
+    def version(c,actor):
+        row=c.execute("SELECT version FROM grant_versions WHERE actor=?",(actor,)).fetchone()
+        return row[0] if row else 0
+
+    @staticmethod
+    def bump_version(c,actor):
+        c.execute("INSERT INTO grant_versions VALUES(?,1) ON CONFLICT(actor) DO UPDATE SET version=version+1",(actor,))
+
+    def grant_version(self,actor):
+        with self.transaction() as c:
+            return self.version(c,actor)
+
+    def grant(self, actor, endpoint, allowed, expected_version=None):
         """Owner operation; stable identity supplied by authenticated email backend."""
         if not actor or len(actor) > 128 or type(allowed) is not bool:
             raise ValueError("Invalid grant")
         with self.transaction() as c:
+            if expected_version is not None:
+                if type(expected_version) is not int or expected_version<0:
+                    raise ValueError("Invalid version")
+                if self.version(c,actor)!=expected_version:
+                    raise sqlite3.IntegrityError("Stale grant version")
+            self.bump_version(c,actor)
             if allowed:
                 c.execute("INSERT OR IGNORE INTO grants VALUES(?,?,?)",
                           (actor, endpoint.platform, endpoint.address))
@@ -105,6 +127,7 @@ class Bridge:
         if not isinstance(actor, str) or not actor or len(actor) > 128:
             raise ValueError("Invalid actor")
         with self.transaction() as c:
+            self.bump_version(c,actor)
             c.execute("""INSERT INTO audit(actor,action,platform,address)
                 SELECT actor,'revoke',platform,address FROM grants WHERE actor=?""", (actor,))
             revoked = c.execute("DELETE FROM grants WHERE actor=?", (actor,)).rowcount

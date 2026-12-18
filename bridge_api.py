@@ -93,9 +93,14 @@ class API:
                 raise ValueError("Invalid contact")
             self.bridge.register(endpoint(b),b["room"],b.get("enabled",False))
             return 201,{"created":True}
+        if path=="/v1/admin/grant-version":
+            fields(b,("actor",))
+            return 200,{"version":self.bridge.grant_version(actor(b["actor"]))}
         if path=="/v1/admin/grant":
-            fields(b,("actor","platform","address","allowed"))
-            self.bridge.grant(actor(b["actor"]),endpoint(b),b["allowed"])
+            fields(b,("actor","platform","address","allowed"),("expected_version",))
+            if "expected_version" in b and (type(b["expected_version"]) is not int or b["expected_version"]<0):
+                raise ValueError("Invalid version")
+            self.bridge.grant(actor(b["actor"]),endpoint(b),b["allowed"],b.get("expected_version"))
             return 200,{"updated":True}
         if path=="/v1/admin/revoke-actor":
             fields(b,("actor",))
