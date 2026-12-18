@@ -4,6 +4,7 @@ Legacy MSNP TCP is not encrypted. The owner must explicitly enable legacy
 transport; this is not a secure end-to-end channel. Do not send passwords.
 """
 import socket
+import time
 from collections import deque
 from msnp_wire import Decoder, ProtocolError
 
@@ -12,6 +13,7 @@ class WireConnection:
         if not 0 < timeout <= 60:
             raise ValueError("Invalid timeout")
         self.sock=sock
+        self.timeout=timeout
         self.sock.settimeout(timeout)
         self.decoder=Decoder()
         self.frames=deque()
@@ -39,12 +41,20 @@ class WireConnection:
         if self.closed:
             raise ProtocolError("Connection closed")
         try:
+            deadline=time.monotonic()+self.timeout
             while not self.frames:
+                remaining=deadline-time.monotonic()
+                if remaining<=0:
+                    raise ProtocolError("Frame deadline exceeded")
+                self.sock.settimeout(remaining)
                 chunk=self.sock.recv(8192)
+                if time.monotonic()>=deadline:
+                    raise ProtocolError("Frame deadline exceeded")
                 if not chunk:
                     self.decoder.finish()
                     raise ProtocolError("Connection ended")
                 self.frames.extend(self.decoder.feed(chunk))
+            self.sock.settimeout(self.timeout)
             return self.frames.popleft()
         except (OSError,ProtocolError):
             self.close()

@@ -61,6 +61,16 @@ class LoginTests(unittest.TestCase):
             with self.assertRaises(ProtocolError):
                 c.receive()
         self.assertTrue(s.closed)
+    def test_fragmented_frame_has_total_deadline(self):
+        from unittest.mock import patch
+        s=FakeSocket([b"A",b"C",b"K",b" 1\r\n"])
+        with WireConnection(s,timeout=2) as c:
+            # Each fragment arrives below the per-read timeout, but the
+            # complete frame exceeds the total deadline.
+            with patch("msnp_transport.time.monotonic",side_effect=[0,0,0.7,0.7,1.4,1.4,2.1]):
+                with self.assertRaises(ProtocolError):
+                    c.receive()
+            self.assertTrue(s.closed)
     def test_explicit_legacy_and_allowlist(self):
         calls=[]
         def connect(addr,timeout):

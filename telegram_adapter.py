@@ -43,14 +43,17 @@ class Telegram:
             raise BotError() from None
         try:
             data = json.loads(raw)
-            if not isinstance(data,dict) or not data.get("ok"):
+            if len(raw)>4*1024*1024 or not isinstance(data,dict) or data.get("ok") is not True:
                 raise BotError()
             return data["result"]
         except (ValueError, KeyError, TypeError):
             raise BotError() from None
 
     def identify(self):
-        self.bot_id = self._request("getMe", {}, 15)["id"]
+        result=self._request("getMe", {}, 15)
+        if not isinstance(result,dict) or type(result.get("id")) is not int or result["id"]<=0:
+            raise BotError()
+        self.bot_id=result["id"]
 
     def poll(self):
         if self.bot_id is None:
@@ -89,7 +92,11 @@ class Telegram:
                 params["message_thread_id"] = int(topic)
             if not self.delivery.before_dispatch(ident):
                 return True
-            self._request("sendMessage",params,20)
+            result=self._request("sendMessage",params,20)
+            # An invalid success body does not prove rejection or acceptance.
+            # Do not report a confirmed send, and do not automatically retry.
+            if not isinstance(result,dict) or type(result.get("message_id")) is not int or result["message_id"]<=0:
+                raise BotError()
         except BotError as e:
             if e.code == 429:
                 self.delivery.finish(ident,"pending","rate limited")

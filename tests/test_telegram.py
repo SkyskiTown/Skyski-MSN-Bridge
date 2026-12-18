@@ -64,6 +64,23 @@ class TelegramTests(unittest.TestCase):
         self.bridge.send_as(actor,self.t,"new message")
         self.assertEqual(len(self.bridge.pending()),1)
 
+    def test_invalid_success_never_marked_sent_or_retried(self):
+        for result in (None,{},{"message_id":True},{"message_id":0},{"message_id":"7"}):
+            self.bridge.grant("email:1",self.t,True)
+            job=self.bridge.send_as("email:1",self.t,"test")
+            self.bot._request=lambda *args:result
+            self.assertTrue(self.bot.deliver_one())
+            self.assertFalse(self.bot.deliver_one())
+            with self.bridge.transaction() as c:
+                self.assertEqual(c.execute("SELECT status FROM outbox WHERE id=?",(job,)).fetchone()[0],"unknown")
+
+    def test_invalid_identity_is_not_authenticated(self):
+        for result in (None,{},{"id":True},{"id":0},{"id":"1"}):
+            self.bot._request=lambda *args:result
+            with self.assertRaises(BotError):
+                self.bot.identify()
+            self.assertIsNone(self.bot.bot_id)
+
     def test_rate_limit_and_ambiguous_failure(self):
         job = self.bridge.receive(self.m,"1","M","hi")[0]
         self.error = BotError(429,5)
