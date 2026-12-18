@@ -79,7 +79,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SkyskiTown/Skyski-Shared-Email
-          ref: c385cbfe5644d2e72ceb2228869bea9791cae800
+          ref: 9fb5cf31bddc54ae8ad1af9bc7f8f0d81ccb0c4d
           path: email-integration-fixture
           persist-credentials: false
       - name: Exercise real Email transport over shared container loopback
@@ -138,7 +138,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SkyskiTown/Skyski-Shared-Email
-          ref: c385cbfe5644d2e72ceb2228869bea9791cae800
+          ref: 9fb5cf31bddc54ae8ad1af9bc7f8f0d81ccb0c4d
           path: email-integration-fixture
           persist-credentials: false
       - name: Full Email application and Bridge deployment
@@ -186,7 +186,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SkyskiTown/Skyski-Shared-Email
-          ref: c385cbfe5644d2e72ceb2228869bea9791cae800
+          ref: 9fb5cf31bddc54ae8ad1af9bc7f8f0d81ccb0c4d
           path: email-integration-fixture
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -202,6 +202,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends nginx openssl fonts-noto-cjk
           python -m playwright install --with-deps chromium
+      - name: Reserved socket regression
+        run: python -m unittest discover -s email-integration-fixture/tests -p test_sso_ports.py -v
       - name: Real HTTPS three-application browser regression
         timeout-minutes: 6
         run: python tests/console_bridge_smoke.py email-integration-fixture joint-sso-artifacts
